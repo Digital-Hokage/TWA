@@ -1,0 +1,81 @@
+{
+  "schema_version": "1.0",
+  "site_id": "twa-chennai",
+  "external_post_id": "demo:event-journal-001",
+  "slug": "demo-event-journal-school-awareness-camp",
+  "title": "[DEMO] School awareness camp: a day in pictures",
+  "dek": "Demonstration of the event-journal layout: a visual timeline, highlights and a photo gallery. Dates, numbers and captions are placeholders.",
+  "summary": "Demonstration event journal for the TWA Journal: highlights, a visual timeline and a keyboard-accessible photo gallery.",
+  "layout": "event",
+  "hero": {
+    "image": {
+      "src": "/images/story/awareness-camp-schools.jpg",
+      "alt": "Students gathered at a thalassemia awareness and carrier-screening camp",
+      "credit": "TWA Chennai"
+    },
+    "kicker": "Event journal · Demo"
+  },
+  "event": { "start_date": "2026-11-21", "location": "Chennai (placeholder)" },
+  "topics": ["events", "awareness"],
+  "health_content": false,
+  "byline": { "authors": [{ "name": "TWA Editorial Team", "role": "Demo content" }] },
+  "submitted_by": { "agent": "dots", "run_id": "demo-seed" },
+  "editor_notes": "DEMO DRAFT. All figures and times are placeholders; replace with the real event record and consented photos.",
+  "blocks": [
+    {
+      "type": "callout",
+      "tone": "note",
+      "title": "Placeholder figures",
+      "text": "The numbers and times on this page demonstrate the layout and are not real results."
+    },
+    {
+      "type": "highlights",
+      "title": "At a glance",
+      "items": [
+        { "value": "000", "label": "Students reached (placeholder)" },
+        { "value": "00", "label": "Volunteers (placeholder)" },
+        { "value": "0", "label": "Partner schools (placeholder)" }
+      ]
+    },
+    {
+      "type": "paragraph",
+      "lead": true,
+      "text": "Awareness camps bring a short talk, a question-and-answer session and optional carrier screening to students and staff. This page shows how an event journal tells that story."
+    },
+    {
+      "type": "timeline",
+      "title": "How the day unfolded",
+      "items": [
+        { "time": "9:00 AM", "title": "Welcome and registration", "text": "Volunteers set up the registration desk and consent forms." },
+        { "time": "9:30 AM", "title": "Awareness talk", "text": "A short talk on what thalassemia is and why carrier testing matters. Read our [awareness guide](/what-is-thalassemia/)." },
+        { "time": "11:00 AM", "title": "Questions from students" },
+        { "time": "12:00 PM", "title": "Optional screening", "text": "Students who opted in gave a blood sample for HPLC testing by the partner lab." },
+        { "time": "2:00 PM", "title": "Wrap-up", "text": "Results are shared privately through the school counsellor." }
+      ]
+    },
+    {
+      "type": "quote",
+      "text": "Placeholder quote: replace with a consented quote from a participant.",
+      "attribution": "Participant",
+      "role": "Demo",
+      "style": "pull"
+    },
+    {
+      "type": "gallery",
+      "title": "Photos",
+      "images": [
+        { "src": "/images/story/awareness-camp-schools.jpg", "alt": "Students at the awareness camp", "caption": "Demo image: the awareness session." },
+        { "src": "/images/story/vhs-blood-bank.jpg", "alt": "The VHS blood bank building", "caption": "Demo image: partner blood bank." },
+        { "src": "/images/story/safe-transfusion.jpg", "alt": "Transfusion ward with beds and staff", "caption": "Demo image: transfusion ward." },
+        { "src": "/images/donors/saipem-visit.jpg", "alt": "Visitors from a donor company at the transfusion centre", "caption": "Demo image: donor visit." }
+      ]
+    },
+    {
+      "type": "cta",
+      "title": "Host a camp",
+      "text": "Schools and workplaces can invite TWA for an awareness session.",
+      "label": "Contact TWA",
+      "href": "/contact/"
+    }
+  ]
+}

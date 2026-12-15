@@ -1,0 +1,115 @@
+{
+  "schema_version": "1.0",
+  "site_id": "twa-chennai",
+  "external_post_id": "demo:awareness-guide-001",
+  "slug": "demo-awareness-guide-carrier-screening-before-marriage",
+  "title": "[DEMO] Thalassemia carrier screening: a practical guide",
+  "dek": "Demonstration of the awareness-guide layout: sections with a contents menu, FAQs, a checklist and a quiz. Must be medically reviewed before any real use.",
+  "summary": "Demonstration awareness guide on thalassemia carrier screening, with a contents menu, expandable FAQs, a checklist and a short quiz.",
+  "layout": "guide",
+  "topics": ["screening", "awareness"],
+  "health_content": true,
+  "byline": { "authors": [{ "name": "TWA Editorial Team", "role": "Demo content" }] },
+  "submitted_by": { "agent": "muse", "run_id": "demo-seed" },
+  "editor_notes": "DEMO DRAFT. Health content: needs review and approval by TWA's medical reviewer before it can be published.",
+  "sources": [
+    {
+      "title": "Guidelines for the Management of Transfusion Dependent Thalassaemia, 4th edition",
+      "publisher": "Thalassaemia International Federation",
+      "url": "https://thalassaemia.org.cy/"
+    },
+    {
+      "title": "What is thalassemia?",
+      "publisher": "TWA Chennai",
+      "url": "/what-is-thalassemia/"
+    }
+  ],
+  "blocks": [
+    {
+      "type": "callout",
+      "tone": "warning",
+      "title": "Demonstration content",
+      "text": "This guide shows the layout. A TWA medical reviewer must check every statement before a real version is published."
+    },
+    {
+      "type": "paragraph",
+      "lead": true,
+      "text": "Beta thalassemia is inherited. Carriers (people with thalassemia *trait* or *minor*) are usually healthy and often do not know they are carriers. A simple blood test can tell you."
+    },
+    { "type": "heading", "text": "Who should get tested" },
+    {
+      "type": "list",
+      "items": [
+        "Young adults, ideally **before marriage** or before planning a pregnancy.",
+        "Couples in early pregnancy who have not been tested.",
+        "Brothers, sisters and cousins of anyone with thalassemia or thalassemia trait."
+      ]
+    },
+    { "type": "heading", "text": "How the test works" },
+    {
+      "type": "paragraph",
+      "text": "The usual first step is a complete blood count, followed by **HbA2 measurement by HPLC** (a haemoglobin analysis). Your doctor or a screening camp will explain the result. Iron deficiency can affect the picture, so follow-up tests are sometimes needed."
+    },
+    {
+      "type": "callout",
+      "tone": "info",
+      "title": "If both partners are carriers",
+      "text": "In each pregnancy there is a 1 in 4 chance that the child will have thalassemia major. Prenatal diagnosis is available; talk to a specialist early."
+    },
+    { "type": "heading", "text": "Before your appointment" },
+    {
+      "type": "checklist",
+      "title": "Screening checklist",
+      "items": [
+        { "text": "Ask whether the lab offers HbA2 by HPLC", "note": "A blood count alone cannot confirm carrier status." },
+        { "text": "Bring any earlier blood reports" },
+        { "text": "Note relatives known to have thalassemia or thalassemia trait" },
+        { "text": "If you are pregnant, tell the doctor how many weeks along you are", "note": "Timing matters for prenatal testing options." }
+      ]
+    },
+    { "type": "heading", "text": "Common questions" },
+    {
+      "type": "faq",
+      "items": [
+        {
+          "question": "Is a carrier unwell?",
+          "answer": "Usually not. Carriers may have mild anaemia but generally live normal, healthy lives. Carrier status matters mainly for family planning."
+        },
+        {
+          "question": "Should a carrier take iron tablets?",
+          "answer": "Only if a doctor confirms iron deficiency. Carrier anaemia is not caused by low iron, and unnecessary iron can be harmful."
+        },
+        {
+          "question": "Where can I get tested in Chennai?",
+          "answer": "TWA runs awareness and screening camps with partner hospitals. [Contact us](/contact/) to find the next one."
+        }
+      ]
+    },
+    { "type": "heading", "text": "Check your understanding" },
+    {
+      "type": "quiz",
+      "title": "Quick quiz",
+      "questions": [
+        {
+          "prompt": "If both parents are thalassemia carriers, what is the chance in each pregnancy that the child has thalassemia major?",
+          "options": ["1 in 2", "1 in 4", "1 in 10", "No chance"],
+          "answer": 1,
+          "explanation": "Each parent passes on one gene. With two carriers there is a 1 in 4 chance the child inherits two affected genes."
+        },
+        {
+          "prompt": "Which test confirms beta thalassemia carrier status?",
+          "options": ["Blood sugar test", "HbA2 measurement by HPLC", "Chest X-ray"],
+          "answer": 1,
+          "explanation": "A raised HbA2 level on HPLC is the usual marker for beta thalassemia trait."
+        }
+      ]
+    },
+    {
+      "type": "cta",
+      "title": "Book a screening camp",
+      "text": "Schools, colleges and workplaces can host a TWA awareness and screening camp.",
+      "label": "Get in touch",
+      "href": "/contact/"
+    }
+  ]
+}

@@ -51,6 +51,7 @@ export const NAV = [
   { label: 'Get Involved', href: '/get-involved' },
   { label: 'Transparency', href: '/transparency' },
   { label: 'Media', href: '/media' },
+  { label: 'Journal', href: '/blog' },
   { label: 'Contact', href: '/contact' },
 ] as const
 

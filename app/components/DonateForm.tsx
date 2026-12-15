@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { DONATION_PRESETS } from '../lib/constants'
 import Icon from './Icon'
+import UpiPayment, { useDonationConfig } from './UpiPayment'
 import { trackEvent } from '../lib/gtag'
 import { submitForm } from '../lib/web3forms'
 import { CONTACT } from '../lib/constants'
@@ -28,6 +29,25 @@ export default function DonateForm() {
   const [submitted, setSubmitted] = useState(false)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState(false)
+  const [customText, setCustomText] = useState('8500')
+  const [upiRef, setUpiRef] = useState<{ reference: string; amount_paise: number } | null>(null)
+  const donationConfig = useDonationConfig()
+
+  // Presets come from TWA's protected donation settings when the API is reachable,
+  // otherwise from the built-in defaults. Amounts are whole rupees in the UI and
+  // are sent to the server as integer paise.
+  const presets = useMemo(
+    () =>
+      donationConfig && donationConfig !== 'unavailable' && donationConfig.presets.length > 0
+        ? donationConfig.presets.map((p) => ({ amount: p.amount_paise / 100, label: p.label }))
+        : DONATION_PRESETS.map((p) => ({ amount: p.amount, label: p.label })),
+    [donationConfig],
+  )
+  const amountPaise = Math.round(amount * 100)
+  const chooseAmount = (rupees: number) => {
+    setAmount(rupees)
+    setCustomText(String(rupees))
+  }
 
   const impact = useMemo(() => {
     if (amount >= 102000) return 'Funds one patient for a full year.'
@@ -57,6 +77,7 @@ export default function DonateForm() {
         frequency: freqLabel,
         pan: donor.pan,
         message: donor.message,
+        ...(upiRef ? { upi_reference: upiRef.reference, upi_amount: `₹${(upiRef.amount_paise / 100).toLocaleString('en-IN')}` } : {}),
       })
       if (!res.success) throw new Error(res.message || 'Submission failed')
       setSubmitted(true)
@@ -68,12 +89,12 @@ export default function DonateForm() {
   }
 
   return (
-    <form onSubmit={onSubmit} aria-labelledby="donate-form-heading" className="card" style={{ maxWidth: 640, margin: '0 auto' }}>
+    <div className="card" style={{ maxWidth: 640, margin: '0 auto' }}>
       <h2 id="donate-form-heading" style={{ marginBottom: '0.25rem' }}>Make a donation</h2>
       <p className="text-muted" style={{ fontSize: '0.95rem', marginBottom: '1.5rem' }}>
-        {PAY_NOW_ENABLED
-          ? 'Pay securely online through Razorpay, or submit a pledge and our team will follow up with payment instructions and an 80G receipt.'
-          : 'Submit your pledge and our team will follow up with payment instructions and an 80G receipt.'}
+        Choose an amount, then pay instantly with any UPI app
+        {PAY_NOW_ENABLED ? ', pay online through Razorpay,' : ''} or submit a pledge and our team will follow up
+        with payment instructions and an 80G receipt.
       </p>
 
       {submitted && (
@@ -112,11 +133,11 @@ export default function DonateForm() {
       <fieldset style={{ border: 0, padding: 0, marginBottom: '1.25rem' }}>
         <legend className="sr-only">Suggested amount</legend>
         <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-          {DONATION_PRESETS.map((p) => (
+          {presets.map((p) => (
             <button
               key={p.amount}
               type="button"
-              onClick={() => setAmount(p.amount)}
+              onClick={() => chooseAmount(p.amount)}
               aria-pressed={amount === p.amount}
               className={amount === p.amount ? 'card' : 'card card-flat'}
               style={{
@@ -141,12 +162,31 @@ export default function DonateForm() {
       <div className="field">
         <label htmlFor="amount">Or enter an amount (INR)</label>
         <input
-          id="amount" name="amount" type="number" min={100} step={100}
-          value={amount} onChange={(e) => setAmount(Math.max(0, Number(e.target.value) || 0))}
-          inputMode="numeric" className="input" required
+          id="amount" name="amount" type="text" inputMode="numeric" autoComplete="off"
+          value={customText}
+          onChange={(e) => {
+            // Whole rupees only; commas and spaces are ignored. Validated again on the server in paise.
+            const digits = e.target.value.replace(/[^0-9]/g, '').slice(0, 9)
+            setCustomText(digits)
+            setAmount(digits ? Number(digits) : 0)
+          }}
+          className="input" aria-describedby="amount-hint"
         />
-        {impact && <span className="hint">{impact}</span>}
+        <span className="hint" id="amount-hint">{amount > 0 ? `${formatINR(amount)}. ` : ''}{impact}</span>
       </div>
+
+      {/* UPI — QR + mobile app button for the confirmed amount */}
+      <UpiPayment amountPaise={amountPaise} monthly={frequency === 'monthly'} config={donationConfig} onIntent={setUpiRef} />
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', margin: '0.5rem 0 1.1rem' }}>
+        <hr style={{ flex: 1, border: 0, borderTop: '1px solid var(--color-border)' }} />
+        <span style={{ fontSize: '0.8rem', color: 'var(--color-text-subtle)', fontWeight: 600 }}>
+          {upiRef ? 'add your details for the 80G receipt' : 'or pledge and we’ll follow up'}
+        </span>
+        <hr style={{ flex: 1, border: 0, borderTop: '1px solid var(--color-border)' }} />
+      </div>
+
+      <form onSubmit={onSubmit} aria-labelledby="donate-form-heading">
 
       {/* Donor details */}
       <div className="grid grid-2" style={{ gap: '0.75rem' }}>
@@ -218,6 +258,7 @@ export default function DonateForm() {
         secure payment link and 80G receipt. By donating you agree to our{' '}
         <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.
       </p>
-    </form>
+      </form>
+    </div>
   )
 }

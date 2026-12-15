@@ -11,6 +11,8 @@ const nextConfig = {
     unoptimized: true,
   },
   reactStrictMode: true,
+  // The journal module is a workspace package shipped as TypeScript source.
+  transpilePackages: ['journal-kit'],
   poweredByHeader: false,
   // NOTE: The previous async headers() block was removed — custom response
   // headers are NOT supported with `output: 'export'` (there is no server to

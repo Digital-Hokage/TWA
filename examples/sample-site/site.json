@@ -1,0 +1,129 @@
+{
+  "$schema": "../../packages/journal-kit/contract/site.schema.json",
+  "kit": "^1.0.0",
+  "site_id": "kestrel-makers",
+  "name": "Kestrel Valley Makerspace",
+  "journal_name": "Workshop Notes",
+  "origin": "https://makers.example.org",
+  "paths": {
+    "journal": "/notes",
+    "desk": "/notes-desk",
+    "api": "/connector/v1",
+    "schema": "/connector/schema/journal-post.schema.json"
+  },
+  "data_element_id": "workshop-notes-data",
+  "storage_prefix": "kestrel-notes",
+  "token_header": "X-Makers-Token",
+  "locale": "en-GB",
+  "time_zone": "Europe/London",
+  "languages": [
+    {
+      "code": "en",
+      "label": "English",
+      "og_locale": "en_GB"
+    },
+    {
+      "code": "cy",
+      "label": "Cymraeg",
+      "og_locale": "cy_GB"
+    }
+  ],
+  "topics": [
+    {
+      "id": "projects",
+      "label": "Projects"
+    },
+    {
+      "id": "woodwork",
+      "label": "Woodwork"
+    },
+    {
+      "id": "electronics",
+      "label": "Electronics"
+    },
+    {
+      "id": "safety",
+      "label": "Machine safety",
+      "sensitive": true
+    },
+    {
+      "id": "workshops",
+      "label": "Workshops"
+    },
+    {
+      "id": "members",
+      "label": "Members"
+    }
+  ],
+  "layouts": {
+    "story": {
+      "label": "Member story"
+    },
+    "guide": {
+      "label": "How-to guide"
+    },
+    "event": {
+      "label": "Event write-up"
+    }
+  },
+  "review": {
+    "default_policy": "all_agent"
+  },
+  "media": {
+    "site_paths": [
+      "/assets/notes/",
+      "/uploads/"
+    ],
+    "approved_hosts": []
+  },
+  "seo": {
+    "title_suffix": " — Workshop Notes",
+    "site_name": "Kestrel Valley Makerspace",
+    "default_image": "/assets/notes/og.jpg",
+    "default_image_alt": "Workbenches at Kestrel Valley Makerspace",
+    "publisher": {
+      "type": "Organization",
+      "name": "Kestrel Valley Makerspace"
+    }
+  },
+  "copy": {
+    "landing_eyebrow": "{journal}",
+    "landing_title": "Notes from the workshop floor",
+    "landing_text": "Build logs, how-to guides and write-ups from our open evenings. Safety guides are checked by a workshop steward before they go up.",
+    "landing_empty_title": "No notes yet",
+    "landing_empty_text": "The first build logs are on their way.",
+    "filter_label": "Filter notes by topic",
+    "filter_all": "Everything",
+    "featured_badge": "Pinned",
+    "back_to_journal": "All workshop notes",
+    "browse_journal": "Browse the notes",
+    "contents_title": "In this guide",
+    "sensitive_reviewed_by": "Safety-checked by",
+    "sensitive_reviewed_badge": "Steward checked",
+    "sensitive_disclaimer_text": "This guide covers machine safety. Always follow the induction and the rules posted at each machine, and ask a steward if you are unsure.",
+    "desk_text": "Preview, check and publish Workshop Notes. Use your own editor or publisher token.",
+    "reviewer_credentials_placeholder": "e.g. Workshop steward",
+    "unavailable_text": "Workshop Notes is taking a short break. Please try again in a minute."
+  },
+  "landing_cta": {
+    "title": "Come to an open evening",
+    "text": "Every Thursday from 6pm. No experience needed.",
+    "label": "Plan a visit",
+    "href": "/visit/",
+    "icon": "map-pin"
+  },
+  "article_links": [
+    {
+      "label": "Plan a visit",
+      "href": "/visit/",
+      "style": "primary",
+      "icon": "map-pin"
+    }
+  ],
+  "icons": {
+    "sensitive_disclaimer": "shield",
+    "story_card": "star",
+    "guide_card": "tool",
+    "event_card": "map-pin"
+  }
+}

@@ -1,0 +1,33 @@
+/* TWA Chennai theme for journal-kit: maps TWA's design tokens (app/globals.css)
+   onto the kit's --jr-* tokens. Article palettes come from the kit contract. */
+:root {
+  --jr-font-sans: var(--font-sans);
+  --jr-font-serif: var(--font-serif);
+  --jr-ink: var(--color-ink);
+  --jr-ink-muted: var(--color-ink-muted);
+  --jr-body: #26332A;
+  --jr-subtle: var(--color-text-subtle);
+  --jr-surface: #FFFFFF;
+  --jr-border: var(--color-border);
+  --jr-border-strong: var(--color-border-strong);
+  --jr-brand: var(--color-primary);
+  --jr-brand-strong: var(--color-primary-dark);
+  --jr-brand-soft: var(--color-primary-soft);
+  --jr-brand-ink: #FFFFFF;
+  --jr-focus: var(--color-accent);
+  --jr-focus-ring: rgba(76, 122, 76, 0.15);
+  --jr-radius-sm: var(--radius-sm);
+  --jr-radius: var(--radius);
+  --jr-radius-lg: var(--radius-lg);
+  --jr-radius-full: var(--radius-full);
+  --jr-shadow-sm: var(--shadow-sm);
+  --jr-shadow-card: var(--shadow-card);
+  --jr-shadow-hover: var(--shadow-card-hover);
+  --jr-container: var(--container);
+  --jr-container-narrow: var(--container-narrow);
+  --jr-article-width: 1120px;
+  --jr-gutter: 1.5rem;
+  --jr-sticky-top: 64px; /* TWA's sticky header */
+  --jr-skeleton: var(--color-surface-alt);
+  --jr-skeleton-shine: var(--color-surface);
+}

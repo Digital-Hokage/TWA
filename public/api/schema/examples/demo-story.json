@@ -1,0 +1,82 @@
+{
+  "schema_version": "1.0",
+  "site_id": "twa-chennai",
+  "external_post_id": "demo:community-story-001",
+  "slug": "demo-community-story-a-saturday-at-the-transfusion-centre",
+  "title": "[DEMO] A Saturday at the transfusion centre",
+  "dek": "Demonstration of the community-story layout. An illustrative composite, not a real patient's account.",
+  "summary": "Demonstration article for the TWA Journal community-story layout: strong typography, a photo, pull quotes and room for narrative.",
+  "layout": "story",
+  "hero": {
+    "image": {
+      "src": "/images/story/vhs-blood-bank.jpg",
+      "alt": "The Rotary Central TTK VHS Blood Bank building in Taramani, Chennai",
+      "credit": "TWA Chennai"
+    },
+    "kicker": "Community story · Demo"
+  },
+  "topics": ["community", "patient-stories"],
+  "health_content": false,
+  "byline": { "authors": [{ "name": "TWA Editorial Team", "role": "Demo content" }] },
+  "submitted_by": { "agent": "claude", "run_id": "demo-seed" },
+  "editor_notes": "DEMO DRAFT for layout review. Replace with a consented story before publishing anything real.",
+  "blocks": [
+    {
+      "type": "callout",
+      "tone": "note",
+      "title": "This is a demonstration",
+      "text": "Names and details in this story are illustrative. TWA publishes real stories only with written consent from the patient and family."
+    },
+    {
+      "type": "paragraph",
+      "lead": true,
+      "text": "The waiting room fills early on Saturdays. Parents arrive with tiffin boxes and homework, children with comics and phone chargers, and everyone with the same quiet patience of people who have done this many times before."
+    },
+    {
+      "type": "paragraph",
+      "text": "For a child with transfusion-dependent thalassemia, a transfusion every few weeks is simply part of life. What changes everything is *who* is in the room: nurses who know every child's name, volunteers who bring games, and donors whose blood arrived screened and ready the night before."
+    },
+    {
+      "type": "quote",
+      "text": "The hardest part used to be finding blood. Now the hardest part is finishing his maths homework before the drip ends.",
+      "attribution": "A parent",
+      "role": "Illustrative quote for this demo",
+      "style": "pull"
+    },
+    {
+      "type": "heading",
+      "text": "Why a regular day matters"
+    },
+    {
+      "type": "paragraph",
+      "text": "Predictable, safe transfusions let children stay in school and parents keep their jobs. Families supported by TWA do not pay for blood, filters or medicines, which means a transfusion day costs a family its time rather than its savings."
+    },
+    {
+      "type": "image",
+      "width": "wide",
+      "image": {
+        "src": "/images/story/safe-transfusion.jpg",
+        "alt": "Beds and staff in the transfusion ward at the VHS centre",
+        "caption": "The transfusion ward at the VHS centre in Taramani."
+      }
+    },
+    {
+      "type": "paragraph",
+      "text": "By mid-afternoon the room empties. The next group comes on Monday. If you would like to help keep these days ordinary, read about [how we fund care](/programs/) or [donate blood](/get-involved/)."
+    },
+    {
+      "type": "quote",
+      "text": "Every donor is part of this room, even if they never see it.",
+      "attribution": "TWA volunteer",
+      "role": "Illustrative quote for this demo",
+      "style": "block"
+    },
+    {
+      "type": "cta",
+      "title": "Fund a month of care",
+      "text": "₹8,500 covers blood, medicines, tests and transport for one patient for a month.",
+      "label": "Donate",
+      "href": "/donate/"
+    }
+  ]
+}

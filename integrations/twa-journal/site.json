@@ -1,0 +1,91 @@
+{
+  "$schema": "../../packages/journal-kit/contract/site.schema.json",
+  "kit": "^1.0.0",
+  "site_id": "twa-chennai",
+  "name": "TWA Chennai",
+  "journal_name": "TWA Journal",
+  "origin": "https://twachennai.org",
+  "internal_hosts": ["twachennai.org", "www.twachennai.org"],
+  "paths": {
+    "journal": "/blog",
+    "desk": "/journal-desk",
+    "api": "/api/v1",
+    "schema": "/api/schema/journal-post.schema.json"
+  },
+  "data_element_id": "twa-journal-data",
+  "storage_prefix": "twa-journal",
+  "token_header": "X-TWA-Token",
+  "locale": "en-IN",
+  "time_zone": "Asia/Kolkata",
+  "languages": [
+    { "code": "en", "label": "English", "og_locale": "en_IN" },
+    { "code": "ta", "label": "Tamil", "og_locale": "ta_IN" }
+  ],
+  "topics": [
+    { "id": "community", "label": "Community" },
+    { "id": "patient-stories", "label": "Patient stories" },
+    { "id": "awareness", "label": "Awareness", "sensitive": true },
+    { "id": "treatment", "label": "Treatment", "sensitive": true },
+    { "id": "screening", "label": "Screening", "sensitive": true },
+    { "id": "nutrition", "label": "Nutrition", "sensitive": true },
+    { "id": "blood-donation", "label": "Blood donation" },
+    { "id": "events", "label": "Events" },
+    { "id": "volunteering", "label": "Volunteering" },
+    { "id": "research", "label": "Research", "sensitive": true },
+    { "id": "news", "label": "News" }
+  ],
+  "layouts": {
+    "story": { "label": "Community story" },
+    "guide": { "label": "Awareness guide" },
+    "event": { "label": "Event journal" }
+  },
+  "review": { "default_policy": "all_agent" },
+  "media": {
+    "site_paths": ["/images/", "/media/", "/uploads/", "/journal-media/"],
+    "approved_hosts": []
+  },
+  "seo": {
+    "site_name": "TWA Chennai",
+    "title_suffix": " · TWA Chennai Journal",
+    "default_image": "/og-image.jpg",
+    "default_image_alt": "Thalassaemia Welfare Association, Chennai",
+    "publisher": { "type": "NGO", "name": "Thalassaemia Welfare Association", "logo": "/android-chrome-512.png" }
+  },
+  "copy": {
+    "landing_eyebrow": "TWA Journal",
+    "landing_title": "Stories, guides and moments from our community.",
+    "landing_text": "Patients and families in their own words, practical guides to living with thalassemia, and notes from the camps, drives and celebrations that keep our community together.",
+    "landing_empty_title": "The first stories are on their way.",
+    "landing_empty_text": "Check back soon, or [get involved](/get-involved/) in the meantime.",
+    "landing_error_title": "We couldn’t load the Journal right now.",
+    "back_to_journal": "← All Journal stories",
+    "browse_journal": "Browse the Journal",
+    "contents_title": "In this guide",
+    "sensitive_reviewed_by": "Medically reviewed by",
+    "sensitive_reviewed_badge": "Medically reviewed",
+    "sensitive_disclaimer_text": "This article is for general awareness. It does not replace advice from your haematologist or care team.",
+    "ai_note_unreviewed": "Drafted with AI assistance. Not yet reviewed by a TWA editor.",
+    "ai_note_published": "Drafted with AI assistance and reviewed by TWA editors before publication.",
+    "gone_text": "It has been withdrawn by the TWA editors.",
+    "preview_expired_text": "Preview links are private and short-lived. Ask a TWA editor for a new link.",
+    "desk_text": "Preview, review and publish TWA Journal articles. Use your personal editor or publisher token.",
+    "reviewer_credentials_placeholder": "e.g. Paediatric haematologist",
+    "unavailable_text": "The TWA Journal is temporarily unavailable. Please try again shortly."
+  },
+  "landing_cta": {
+    "title": "Every story here is possible because of donors.",
+    "text": "₹8,500 funds a month of transfusions, medicines and tests for one patient.",
+    "label": "Donate",
+    "href": "/donate/",
+    "icon": "arrow-right"
+  },
+  "article_links": [
+    { "label": "Support a patient", "href": "/donate/", "style": "primary", "icon": "heart" }
+  ],
+  "icons": {
+    "sensitive_disclaimer": "stethoscope",
+    "story_card": "heart",
+    "guide_card": "book-open",
+    "event_card": "calendar"
+  }
+}

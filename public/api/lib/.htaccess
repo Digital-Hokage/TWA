@@ -1,0 +1,9 @@
+# Internal PHP modules — never served directly. Each file also exits unless it is
+# included by api/index.php or api/page.php, so nothing runs even if this is ignored.
+<IfModule mod_authz_core.c>
+  Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+  Order allow,deny
+  Deny from all
+</IfModule>

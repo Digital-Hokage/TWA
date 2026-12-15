@@ -1,0 +1,2223 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "journal-kit connector API",
+    "version": "1.0.0",
+    "summary": "Versioned publishing connector for agent- and editor-written articles.",
+    "description": "The connector contract every journal-kit site implements. Agents create and revise drafts and request private previews; editors review; a separate publisher credential publishes. Paths are relative to the site's API base (site configuration paths.api, e.g. https://example.org/api/v1). Article payloads follow article.schema.json (schema_version 1.0); each site publishes a bound copy. Responses use one envelope: {\"ok\":true,\"data\":…,\"warnings\":[…]} or {\"ok\":false,\"error\":{\"code\":…,\"message\":…}}. Error codes are listed in contract.json → errors.",
+    "license": {
+      "name": "Proprietary — reuse within the organisation's projects"
+    }
+  },
+  "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
+  "servers": [
+    {
+      "url": "{origin}{api}",
+      "variables": {
+        "origin": {
+          "default": "https://example.org"
+        },
+        "api": {
+          "default": "/api/v1"
+        }
+      }
+    }
+  ],
+  "tags": [
+    {
+      "name": "Discovery"
+    },
+    {
+      "name": "Drafts"
+    },
+    {
+      "name": "Workflow"
+    },
+    {
+      "name": "Public",
+      "description": "Unauthenticated read model used by the site's pages."
+    }
+  ],
+  "paths": {
+    "/capabilities": {
+      "get": {
+        "operationId": "getCapabilities",
+        "tags": [
+          "Discovery"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "capabilities",
+        "summary": "Who am I, and what can I send to this site?",
+        "description": "The caller's role and permissions plus everything site-bound: site id, topics, languages, layouts with their defaults, palettes, hero styles, block types, media rules, limits and the review policy.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Capabilities"
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FieldIssue"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, https_required, site_mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts": {
+      "get": {
+        "operationId": "listPosts",
+        "tags": [
+          "Drafts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "posts.read",
+        "summary": "List posts with their workflow status",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "enum": [
+                "draft",
+                "published",
+                "unpublished"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "posts": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/PostStatus"
+                          }
+                        }
+                      }
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FieldIssue"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, https_required, site_mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation_failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createPost",
+        "tags": [
+          "Drafts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "posts.create",
+        "summary": "Create a draft (revision 1)",
+        "description": "Idempotent on external_post_id: re-sending identical content returns 200 with idempotent_replay true. Different content for an existing id is 409 post_exists; use PUT.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Article"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Idempotent replay",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PostResult"
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FieldIssue"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PostResult"
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FieldIssue"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, https_required, site_mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "post_exists, slug_taken",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "payload_too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "unsupported_media_type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation_failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts/{external_post_id}": {
+      "get": {
+        "operationId": "getPost",
+        "tags": [
+          "Drafts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "posts.read",
+        "summary": "Workflow status, revisions, reviews and publish blockers",
+        "parameters": [
+          {
+            "name": "external_post_id",
+            "in": "path",
+            "required": true,
+            "description": "The stable id chosen by the client (URL-encode \":\" as %3A).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$"
+            }
+          },
+          {
+            "name": "include",
+            "in": "query",
+            "schema": {
+              "const": "content"
+            },
+            "description": "Add the latest revision's content."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PostStatus"
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FieldIssue"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, https_required, site_mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "updatePost",
+        "tags": [
+          "Drafts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "posts.update",
+        "summary": "Store a new revision",
+        "description": "Send the whole article plus base_revision = the latest revision you fetched. Older bases are rejected with 409 stale_revision unless this exact request already succeeded (idempotent_replay). Identical content returns unchanged true without a new revision.",
+        "parameters": [
+          {
+            "name": "external_post_id",
+            "in": "path",
+            "required": true,
+            "description": "The stable id chosen by the client (URL-encode \":\" as %3A).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Article"
+                  },
+                  {
+                    "required": [
+                      "base_revision"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/UpdateResult"
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FieldIssue"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, https_required, site_mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "stale_revision, slug_taken",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation_failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts/{external_post_id}/revisions/{revision}": {
+      "get": {
+        "operationId": "getRevision",
+        "tags": [
+          "Drafts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "posts.read",
+        "summary": "One stored revision with its actor and content",
+        "parameters": [
+          {
+            "name": "external_post_id",
+            "in": "path",
+            "required": true,
+            "description": "The stable id chosen by the client (URL-encode \":\" as %3A).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$"
+            }
+          },
+          {
+            "name": "revision",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Revision"
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FieldIssue"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, https_required, site_mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts/{external_post_id}/preview": {
+      "post": {
+        "operationId": "previewPost",
+        "summary": "Create a private, expiring preview link",
+        "x-permission": "posts.preview",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Workflow"
+        ],
+        "parameters": [
+          {
+            "name": "external_post_id",
+            "in": "path",
+            "required": true,
+            "description": "The stable id chosen by the client (URL-encode \":\" as %3A).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "site_id": {
+                    "type": "string"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Default: latest."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PreviewLink"
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FieldIssue"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, https_required, site_mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation_failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "not_configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts/{external_post_id}/review": {
+      "post": {
+        "operationId": "reviewPost",
+        "summary": "Record a human review decision on the latest revision",
+        "x-permission": "posts.review",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Workflow"
+        ],
+        "parameters": [
+          {
+            "name": "external_post_id",
+            "in": "path",
+            "required": true,
+            "description": "The stable id chosen by the client (URL-encode \":\" as %3A).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PostStatus"
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FieldIssue"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, https_required, site_mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "stale_revision",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation_failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts/{external_post_id}/publish": {
+      "post": {
+        "operationId": "publishPost",
+        "summary": "Publish the latest revision",
+        "x-permission": "posts.publish",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Workflow"
+        ],
+        "parameters": [
+          {
+            "name": "external_post_id",
+            "in": "path",
+            "required": true,
+            "description": "The stable id chosen by the client (URL-encode \":\" as %3A).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "revision"
+                ],
+                "properties": {
+                  "site_id": {
+                    "type": "string"
+                  },
+                  "revision": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PublishResult"
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FieldIssue"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, https_required, site_mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "stale_revision, review_required, slug_taken",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation_failed, media_missing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts/{external_post_id}/unpublish": {
+      "post": {
+        "operationId": "unpublishPost",
+        "summary": "Take a published article offline (410 Gone)",
+        "x-permission": "posts.unpublish",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Workflow"
+        ],
+        "parameters": [
+          {
+            "name": "external_post_id",
+            "in": "path",
+            "required": true,
+            "description": "The stable id chosen by the client (URL-encode \":\" as %3A).",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "site_id": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/PublishResult"
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FieldIssue"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, https_required, site_mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/posts": {
+      "get": {
+        "operationId": "listPublished",
+        "tags": [
+          "Public"
+        ],
+        "security": [],
+        "summary": "Published articles (cards: no blocks or sources), newest first",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "posts": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/PublicPost"
+                          }
+                        }
+                      }
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FieldIssue"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/posts/{slug}": {
+      "get": {
+        "operationId": "getPublished",
+        "tags": [
+          "Public"
+        ],
+        "security": [],
+        "summary": "One published article",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "post": {
+                          "$ref": "#/components/schemas/PublicPost"
+                        }
+                      }
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FieldIssue"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "301": {
+            "description": "moved: the slug changed; Location and error.url give the new address",
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "gone",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/public/preview": {
+      "get": {
+        "operationId": "getPreview",
+        "tags": [
+          "Public"
+        ],
+        "security": [],
+        "summary": "The revision a signed preview token points to",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "post": {
+                          "$ref": "#/components/schemas/PublicPost"
+                        }
+                      }
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/FieldIssue"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "preview_invalid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "A per-actor token issued by the site (role agent, editor or publisher). HTTPS only. Hosts that strip Authorization may accept the site's fallback header instead."
+      }
+    },
+    "schemas": {
+      "Article": {
+        "$ref": "article.schema.json"
+      },
+      "FieldIssue": {
+        "type": "object",
+        "required": [
+          "path",
+          "message"
+        ],
+        "properties": {
+          "path": {
+            "type": "string",
+            "examples": [
+              "$.blocks[3].text"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "ok",
+          "error"
+        ],
+        "properties": {
+          "ok": {
+            "const": false
+          },
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": true,
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "moved",
+                  "invalid_json",
+                  "unauthorized",
+                  "forbidden",
+                  "https_required",
+                  "site_mismatch",
+                  "preview_invalid",
+                  "not_found",
+                  "method_not_allowed",
+                  "post_exists",
+                  "stale_revision",
+                  "slug_taken",
+                  "review_required",
+                  "gone",
+                  "payload_too_large",
+                  "unsupported_media_type",
+                  "validation_failed",
+                  "media_missing",
+                  "internal_error",
+                  "not_configured"
+                ],
+                "description": "contract.json → errors. HTTP status for each code: moved 301, invalid_json 400, unauthorized 401, forbidden 403, https_required 403, site_mismatch 403, preview_invalid 403, not_found 404, method_not_allowed 405, post_exists 409, stale_revision 409, slug_taken 409, review_required 409, gone 410, payload_too_large 413, unsupported_media_type 415, validation_failed 422, media_missing 422, internal_error 500, not_configured 503.",
+                "x-status": {
+                  "moved": 301,
+                  "invalid_json": 400,
+                  "unauthorized": 401,
+                  "forbidden": 403,
+                  "https_required": 403,
+                  "site_mismatch": 403,
+                  "preview_invalid": 403,
+                  "not_found": 404,
+                  "method_not_allowed": 405,
+                  "post_exists": 409,
+                  "stale_revision": 409,
+                  "slug_taken": 409,
+                  "review_required": 409,
+                  "gone": 410,
+                  "payload_too_large": 413,
+                  "unsupported_media_type": 415,
+                  "validation_failed": 422,
+                  "media_missing": 422,
+                  "internal_error": 500,
+                  "not_configured": 503
+                }
+              },
+              "message": {
+                "type": "string"
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FieldIssue"
+                }
+              },
+              "warnings": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/FieldIssue"
+                }
+              },
+              "current_revision": {
+                "type": "integer"
+              },
+              "required_permission": {
+                "type": "string"
+              },
+              "missing": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "slug": {
+                "type": "string",
+                "description": "moved (301): the article's current slug"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri",
+                "description": "moved (301): the article's current URL (also in Location)"
+              },
+              "allow": {
+                "type": "string",
+                "description": "method_not_allowed (405): the allowed methods (also in Allow)"
+              }
+            }
+          }
+        }
+      },
+      "Actor": {
+        "type": "object",
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "agent",
+              "editor",
+              "publisher"
+            ]
+          },
+          "permissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "Capabilities": {
+        "type": "object",
+        "required": [
+          "api_version",
+          "kit",
+          "site_id",
+          "schema_versions",
+          "caller",
+          "layouts",
+          "palettes",
+          "hero_styles",
+          "block_types",
+          "topics",
+          "languages",
+          "media",
+          "review_policy",
+          "limits",
+          "roles"
+        ],
+        "properties": {
+          "api_version": {
+            "const": "v1"
+          },
+          "kit": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "const": "journal-kit"
+              },
+              "version": {
+                "type": "string"
+              }
+            }
+          },
+          "site_id": {
+            "type": "string"
+          },
+          "site_name": {
+            "type": "string"
+          },
+          "journal_name": {
+            "type": "string"
+          },
+          "site_url": {
+            "type": "string"
+          },
+          "journal_url": {
+            "type": "string"
+          },
+          "schema_versions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "schema_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "caller": {
+            "$ref": "#/components/schemas/Actor"
+          },
+          "layouts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "palette": {
+                  "type": "string"
+                },
+                "hero_with_image": {
+                  "type": "string"
+                },
+                "hero_without_image": {
+                  "type": "string"
+                },
+                "always_sensitive": {
+                  "type": "boolean"
+                },
+                "requires": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "palettes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "hero_styles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "block_types": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "interactive_blocks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "health_topics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "topic_details": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "sensitive": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reserved_slugs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "inline_formatting": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "media": {
+            "type": "object",
+            "properties": {
+              "site_paths": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "approved_hosts": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "extensions": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "review_policy": {
+            "enum": [
+              "all_agent",
+              "agent_health"
+            ]
+          },
+          "limits": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          },
+          "roles": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      },
+      "RevisionMeta": {
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer"
+          },
+          "base_revision": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "actor_id": {
+            "type": "string"
+          },
+          "actor_role": {
+            "type": "string"
+          },
+          "actor_type": {
+            "enum": [
+              "agent",
+              "human"
+            ]
+          },
+          "submitted_by": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "content_hash": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Revision": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/RevisionMeta"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "external_post_id": {
+                "type": "string"
+              },
+              "content": {
+                "type": "object"
+              }
+            }
+          }
+        ]
+      },
+      "PostStatus": {
+        "type": "object",
+        "required": [
+          "site_id",
+          "external_post_id",
+          "slug",
+          "status",
+          "latest_revision",
+          "review",
+          "publish_blockers",
+          "revisions"
+        ],
+        "properties": {
+          "site_id": {
+            "type": "string"
+          },
+          "external_post_id": {
+            "type": "string"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "layout": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "published",
+              "unpublished"
+            ]
+          },
+          "latest_revision": {
+            "type": "integer"
+          },
+          "published_revision": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "has_unpublished_changes": {
+            "type": "boolean"
+          },
+          "public_url": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "agent_involved": {
+            "type": "boolean"
+          },
+          "review": {
+            "type": "object",
+            "properties": {
+              "required": {
+                "type": "boolean"
+              },
+              "health_content": {
+                "type": "boolean"
+              },
+              "policy": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "latest_revision_decision": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "decision": {
+                    "enum": [
+                      "approved",
+                      "changes_requested"
+                    ]
+                  },
+                  "reviewer_name": {
+                    "type": "string"
+                  },
+                  "reviewer_credentials": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "notes": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "reviewed_at": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "publish_blockers": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "review_required",
+                "already_published"
+              ]
+            }
+          },
+          "revisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevisionMeta"
+            }
+          },
+          "reviews": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "created_by": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string"
+          },
+          "updated_at": {
+            "type": "string"
+          },
+          "first_published_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "published_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unpublished_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "content": {
+            "type": "object",
+            "description": "With ?include=content: the latest revision's normalised content."
+          }
+        }
+      },
+      "PostResult": {
+        "type": "object",
+        "properties": {
+          "idempotent_replay": {
+            "type": "boolean"
+          },
+          "post": {
+            "$ref": "#/components/schemas/PostStatus"
+          }
+        }
+      },
+      "UpdateResult": {
+        "type": "object",
+        "properties": {
+          "idempotent_replay": {
+            "type": "boolean"
+          },
+          "unchanged": {
+            "type": "boolean"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "post": {
+            "$ref": "#/components/schemas/PostStatus"
+          }
+        }
+      },
+      "PublishResult": {
+        "type": "object",
+        "properties": {
+          "unchanged": {
+            "type": "boolean"
+          },
+          "post": {
+            "$ref": "#/components/schemas/PostStatus"
+          }
+        }
+      },
+      "PreviewLink": {
+        "type": "object",
+        "required": [
+          "url",
+          "revision",
+          "expires_at"
+        ],
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "note": {
+            "type": "string"
+          }
+        }
+      },
+      "ReviewRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "revision",
+          "decision",
+          "reviewer"
+        ],
+        "properties": {
+          "site_id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "decision": {
+            "enum": [
+              "approved",
+              "changes_requested"
+            ]
+          },
+          "reviewer": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "type": "string",
+                "minLength": 2,
+                "maxLength": 80,
+                "description": "Shown publicly on approved articles."
+              },
+              "credentials": {
+                "type": "string",
+                "maxLength": 120
+              }
+            }
+          },
+          "notes": {
+            "type": "string",
+            "maxLength": 2000,
+            "description": "Internal."
+          }
+        }
+      },
+      "PublicPost": {
+        "type": "object",
+        "description": "Reader-facing article with layout defaults resolved. Never contains editor_notes, external ids or provenance.",
+        "required": [
+          "slug",
+          "url",
+          "title",
+          "summary",
+          "layout",
+          "palette",
+          "hero",
+          "topics",
+          "health_content",
+          "language",
+          "byline",
+          "ai_assisted",
+          "reading_minutes",
+          "featured"
+        ],
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "dek": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "summary": {
+            "type": "string"
+          },
+          "layout": {
+            "enum": [
+              "story",
+              "guide",
+              "event"
+            ]
+          },
+          "palette": {
+            "type": "string"
+          },
+          "hero": {
+            "type": "object",
+            "properties": {
+              "style": {
+                "type": "string"
+              },
+              "image": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "kicker": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            }
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "health_content": {
+            "type": "boolean"
+          },
+          "language": {
+            "type": "string"
+          },
+          "byline": {
+            "type": "object"
+          },
+          "event": {
+            "type": [
+              "object",
+              "null"
+            ]
+          },
+          "sources": {
+            "type": "array"
+          },
+          "blocks": {
+            "type": "array",
+            "description": "Omitted in listings."
+          },
+          "seo": {
+            "type": "object"
+          },
+          "published_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "review": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "credentials": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "reviewed_at": {
+                "type": "string"
+              }
+            }
+          },
+          "ai_assisted": {
+            "type": "boolean"
+          },
+          "reading_minutes": {
+            "type": "integer"
+          },
+          "featured": {
+            "type": "boolean"
+          },
+          "preview": {
+            "type": "object",
+            "description": "Previews only.",
+            "properties": {
+              "revision": {
+                "type": "integer"
+              },
+              "latest_revision": {
+                "type": "integer"
+              },
+              "status": {
+                "type": "string"
+              },
+              "submitted_by": {
+                "type": "string"
+              },
+              "submitted_at": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

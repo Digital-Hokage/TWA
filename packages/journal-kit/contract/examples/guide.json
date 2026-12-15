@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "site_id": "example-site",
+  "external_post_id": "example:guide-001",
+  "slug": "example-practical-guide",
+  "title": "Preparing for your first workshop",
+  "summary": "An example guide showing the guide layout: a contents menu, FAQs, a checklist and a short quiz.",
+  "layout": "guide",
+  "topics": ["how-to"],
+  "health_content": true,
+  "byline": { "authors": [{ "name": "Example Editor" }] },
+  "sources": [{ "title": "Workshop safety basics", "publisher": "Example Org", "url": "https://example.org/safety" }],
+  "blocks": [
+    { "type": "callout", "tone": "warning", "title": "Example content", "text": "This guide only demonstrates the layout." },
+    { "type": "heading", "text": "Before you come" },
+    { "type": "checklist", "title": "Bring", "items": [{ "text": "Closed shoes" }, { "text": "Safety glasses", "note": "We lend them too." }] },
+    { "type": "heading", "text": "Common questions" },
+    { "type": "faq", "items": [{ "question": "Do I need experience?", "answer": "No. Every session starts with the **basics**." }] },
+    { "type": "heading", "text": "Quick check" },
+    { "type": "quiz", "questions": [{ "prompt": "What should you wear?", "options": ["Sandals", "Closed shoes"], "answer": 1, "explanation": "Closed shoes protect your feet." }] }
+  ]
+}

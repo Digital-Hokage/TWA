@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "site_id": "example-site",
+  "external_post_id": "example:story-001",
+  "slug": "example-community-story",
+  "title": "A morning at the community garden",
+  "dek": "Example of the story layout: an immersive photo hero, a drop cap and a pull quote.",
+  "summary": "An example community story showing the story layout with a photo hero, a pull quote and a call to action.",
+  "layout": "story",
+  "topics": ["community"],
+  "byline": { "authors": [{ "name": "Example Editor", "role": "Editor" }] },
+  "submitted_by": { "agent": "example-agent", "run_id": "example-1" },
+  "hero": { "image": { "src": "/images/example/garden.jpg", "alt": "Volunteers planting seedlings in raised beds", "credit": "Example photo" } },
+  "blocks": [
+    { "type": "paragraph", "text": "Every Saturday the garden fills with neighbours, seedlings and *a lot* of tea." },
+    { "type": "quote", "text": "We came for the tomatoes and stayed for the people.", "attribution": "A volunteer", "style": "pull" },
+    { "type": "paragraph", "text": "Read more [about the project](/about/) or [the city programme](https://example.org/gardens)." },
+    { "type": "cta", "title": "Lend a hand", "text": "Drop in on any Saturday.", "label": "Get involved", "href": "/get-involved/" }
+  ]
+}

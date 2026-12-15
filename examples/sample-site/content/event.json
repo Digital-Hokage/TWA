@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.0",
+  "site_id": "kestrel-makers",
+  "external_post_id": "sample:event-open-evening",
+  "slug": "sample-spring-open-evening",
+  "title": "[SAMPLE] Spring open evening",
+  "summary": "A sample event write-up for the portability check: highlights, a timeline and a photo gallery.",
+  "layout": "event",
+  "topics": ["workshops"],
+  "language": "en",
+  "event": { "start_date": "2026-04-16", "location": "The Old Mill, Kestrel Valley" },
+  "byline": { "authors": [{ "name": "Sample Writer" }] },
+  "submitted_by": { "agent": "sample-agent", "run_id": "sample-3" },
+  "blocks": [
+    { "type": "highlights", "items": [{ "value": "64", "label": "visitors" }, { "value": "5", "label": "demo benches" }] },
+    { "type": "timeline", "items": [{ "time": "18:00", "title": "Doors open" }, { "time": "19:30", "title": "Lathe demo", "text": "The restored lathe's first public run." }] },
+    { "type": "gallery", "title": "Photos", "images": [
+      { "src": "/assets/notes/open-evening-1.jpg", "alt": "Visitors gathered round a workbench" },
+      { "src": "/assets/notes/open-evening-2.jpg", "alt": "A soldering station with a finished circuit board" }
+    ] },
+    { "type": "divider" },
+    { "type": "list", "style": "number", "items": ["Thank the demo hosts", "Book the summer evening"] }
+  ]
+}
