@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "site_id": "kestrel-makers",
+  "external_post_id": "sample:guide-bandsaw",
+  "slug": "sample-bandsaw-safety-basics",
+  "title": "[SAMPLE] Bandsaw safety basics",
+  "summary": "A sample how-to guide for the portability check: contents menu, checklist, FAQ and quiz. Safety guides need a steward's approval.",
+  "layout": "guide",
+  "topics": ["safety", "woodwork"],
+  "health_content": true,
+  "byline": { "authors": [{ "name": "Sample Steward" }] },
+  "submitted_by": { "agent": "sample-agent", "run_id": "sample-2" },
+  "sources": [{ "title": "Workshop machine safety", "publisher": "Example Safety Office", "url": "https://example.org/machine-safety" }],
+  "blocks": [
+    { "type": "callout", "tone": "warning", "title": "Sample content", "text": "This guide only demonstrates the layout. Follow the posted rules at each machine." },
+    { "type": "heading", "text": "Before you start" },
+    { "type": "checklist", "title": "Check", "items": [{ "text": "Blade guard set just above the work" }, { "text": "Safety glasses on", "note": "Spares hang by the door." }] },
+    { "type": "heading", "text": "Common questions" },
+    { "type": "faq", "items": [{ "question": "Do I need an induction?", "answer": "Yes. A steward signs you off **before** your first cut." }] },
+    { "type": "heading", "text": "Quick check" },
+    { "type": "quiz", "questions": [{ "prompt": "Where should the blade guard sit?", "options": ["As high as it goes", "Just above the work"], "answer": 1, "explanation": "Just above the work keeps the exposed blade short." }] }
+  ]
+}

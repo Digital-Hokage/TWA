@@ -1,0 +1,201 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:journal-kit:site:1",
+  "title": "journal-kit site configuration",
+  "description": "What a site integration supplies to the core: identity, branding, categories (topics), navigation paths, copy and media rules. Non-secret; commit it with the site. Credentials, database location and environment URLs are NOT part of this file: the site's adapters provide them at runtime.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["kit", "site_id", "name", "journal_name", "origin", "paths", "locale", "time_zone", "languages", "topics", "media", "seo"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "kit": {
+      "type": "string",
+      "pattern": "^\\^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "Compatible kit versions as a caret range, e.g. \"^1.0.0\" (same major, at least this minor/patch). Checked at build and at runtime."
+    },
+    "site_id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 64 },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Organisation or site name, e.g. used in og:site_name unless seo.site_name is set." },
+    "journal_name": { "type": "string", "minLength": 1, "maxLength": 80, "description": "Name of the journal/blog section." },
+    "origin": { "type": "string", "pattern": "^https://[a-z0-9.-]+(?::[0-9]+)?$", "description": "Production origin. Used for the published schema $id and to tell internal from external links. Canonical URLs use the runtime base URL of each environment." },
+    "internal_hosts": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9.-]+$" }, "description": "Extra host names treated as this site (no 'external site' marker)." },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["journal", "api"],
+      "properties": {
+        "journal": { "$ref": "#/$defs/path", "description": "Public journal section, e.g. /blog. Articles live at {journal}/{slug}/, previews at {journal}/preview/, the sitemap at {journal}/sitemap.xml." },
+        "desk": { "$ref": "#/$defs/path", "description": "Editorial desk page." },
+        "api": { "$ref": "#/$defs/path", "description": "Versioned connector base, e.g. /api/v1." },
+        "schema": { "$ref": "#/$defs/path", "description": "Where the site-bound article schema is published." }
+      }
+    },
+    "data_element_id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{2,63}$", "description": "id of the inert JSON <script> the server injects into article pages. Default: journal-kit-data." },
+    "storage_prefix": { "type": "string", "pattern": "^[a-z0-9-]{2,64}$", "description": "Prefix for browser storage keys (checklist ticks, desk session). Default: {site_id}-journal." },
+    "token_header": { "type": "string", "pattern": "^X-[A-Za-z0-9-]{1,60}$", "description": "Optional fallback header for the bearer token on hosts that strip Authorization." },
+    "locale": { "type": "string", "minLength": 2, "maxLength": 20, "description": "BCP 47 locale for dates, e.g. en-IN." },
+    "time_zone": { "type": "string", "minLength": 3, "maxLength": 64, "description": "IANA time zone for dates, e.g. Asia/Kolkata." },
+    "languages": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 12,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["code"],
+        "properties": {
+          "code": { "type": "string", "pattern": "^[a-z]{2,3}(?:-[A-Z]{2})?$" },
+          "label": { "type": "string", "maxLength": 40 },
+          "og_locale": { "type": "string", "pattern": "^[a-z]{2,3}_[A-Z]{2}$" }
+        }
+      },
+      "description": "Article languages. The first is the default."
+    },
+    "topics": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 60,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "label"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$", "maxLength": 40 },
+          "label": { "type": "string", "minLength": 1, "maxLength": 40 },
+          "sensitive": { "type": "boolean", "description": "Articles with this topic count as health_content (sensitive) for review and disclaimers." }
+        }
+      },
+      "description": "The site's categories, in display order."
+    },
+    "layouts": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Display labels for the core layouts (the layouts themselves are core presets).",
+      "properties": {
+        "story": { "$ref": "#/$defs/layoutLabel" },
+        "guide": { "$ref": "#/$defs/layoutLabel" },
+        "event": { "$ref": "#/$defs/layoutLabel" }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "default_policy": { "enum": ["all_agent", "agent_health"], "description": "Used unless the runtime configuration overrides it." }
+      }
+    },
+    "media": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["site_paths"],
+      "properties": {
+        "site_paths": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^/(?:[a-z0-9_-]+/)+$" }, "description": "Folders the site serves journal images from, e.g. /images/." },
+        "approved_hosts": { "type": "array", "items": { "type": "string", "pattern": "^[a-z0-9.-]+\\.[a-z]{2,}$" }, "description": "https hosts allowed for remote images (the runtime base URL's host is always allowed)." }
+      }
+    },
+    "seo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title_suffix"],
+      "properties": {
+        "site_name": { "type": "string", "maxLength": 80 },
+        "title_suffix": { "type": "string", "maxLength": 60, "description": "Appended to article <title>s, e.g. \" · Example Journal\"." },
+        "default_image": { "$ref": "#/$defs/path", "description": "Social image when an article has none." },
+        "default_image_alt": { "type": "string", "maxLength": 200 },
+        "publisher": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name"],
+          "properties": {
+            "type": { "enum": ["Organization", "NGO", "EducationalOrganization", "NewsMediaOrganization", "Corporation", "LocalBusiness"] },
+            "name": { "type": "string", "maxLength": 120 },
+            "logo": { "$ref": "#/$defs/path" }
+          }
+        }
+      }
+    },
+    "copy": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Reader- and editor-facing text. Every key is optional; the kit has neutral English defaults. Values are plain text; keys ending in _text also accept **bold**, *italic* and [label](url).",
+      "properties": {
+        "landing_eyebrow": { "type": "string" },
+        "landing_title": { "type": "string" },
+        "landing_text": { "type": "string" },
+        "landing_empty_title": { "type": "string" },
+        "landing_empty_text": { "type": "string" },
+        "landing_error_title": { "type": "string" },
+        "landing_error_text": { "type": "string" },
+        "filter_label": { "type": "string" },
+        "filter_all": { "type": "string" },
+        "filter_empty": { "type": "string" },
+        "featured_badge": { "type": "string" },
+        "back_to_journal": { "type": "string" },
+        "browse_journal": { "type": "string" },
+        "contents_title": { "type": "string" },
+        "reviewed_by": { "type": "string" },
+        "sensitive_reviewed_by": { "type": "string" },
+        "sensitive_reviewed_badge": { "type": "string" },
+        "sensitive_disclaimer_text": { "type": "string" },
+        "ai_note_reviewed": { "type": "string", "description": "{reviewer} is replaced with the reviewer's name." },
+        "ai_note_unreviewed": { "type": "string" },
+        "ai_note_published": { "type": "string" },
+        "gone_text": { "type": "string" },
+        "preview_expired_text": { "type": "string" },
+        "not_found_text": { "type": "string" },
+        "error_text": { "type": "string" },
+        "desk_text": { "type": "string" },
+        "reviewer_credentials_placeholder": { "type": "string" },
+        "unavailable_text": { "type": "string", "description": "Server page shown when the journal backend is down." }
+      }
+    },
+    "landing_cta": { "$ref": "#/$defs/cta" },
+    "article_links": {
+      "type": "array",
+      "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["label", "href"],
+        "properties": {
+          "label": { "type": "string", "maxLength": 40 },
+          "href": { "$ref": "#/$defs/path" },
+          "style": { "enum": ["primary", "outline"] },
+          "icon": { "$ref": "#/$defs/icon" }
+        }
+      },
+      "description": "Links at the end of every article after the 'back to journal' link, e.g. a membership, contact or support page."
+    },
+    "icons": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "sensitive_disclaimer": { "$ref": "#/$defs/icon" },
+        "story_card": { "$ref": "#/$defs/icon" },
+        "guide_card": { "$ref": "#/$defs/icon" },
+        "event_card": { "$ref": "#/$defs/icon" }
+      }
+    }
+  },
+  "$defs": {
+    "path": { "type": "string", "pattern": "^/(?!/)[A-Za-z0-9._~/-]*$" },
+    "icon": { "enum": ["heart", "book-open", "calendar", "stethoscope", "shield", "info", "file-text", "check-circle", "map-pin", "arrow-right", "star", "tool"] },
+    "layoutLabel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["label"],
+      "properties": { "label": { "type": "string", "minLength": 1, "maxLength": 40 } }
+    },
+    "cta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "label", "href"],
+      "properties": {
+        "title": { "type": "string", "maxLength": 120 },
+        "text": { "type": "string", "maxLength": 300 },
+        "label": { "type": "string", "maxLength": 40 },
+        "href": { "$ref": "#/$defs/path" },
+        "icon": { "$ref": "#/$defs/icon" }
+      }
+    }
+  }
+}

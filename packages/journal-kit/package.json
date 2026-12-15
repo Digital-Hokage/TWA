@@ -1,0 +1,54 @@
+{
+  "name": "journal-kit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Reusable journal (blog) module: a versioned article schema, interactive blocks, layout presets, publishing rules and an agent connector contract, with a PHP core and React components. Sites plug in branding, topics, storage, media and credentials.",
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./react": "./src/react.ts",
+    "./react/landing": "./src/JournalLanding.tsx",
+    "./react/article": "./src/JournalArticle.tsx",
+    "./react/desk": "./src/JournalDesk.tsx",
+    "./styles.css": "./src/styles.css",
+    "./contract": "./contract/contract.json",
+    "./contract/*": "./contract/*",
+    "./tools/kit.mjs": "./tools/kit.mjs",
+    "./conformance": "./conformance/suite.mjs",
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "journal-kit-install": "./tools/install.mjs",
+    "journal-kit-schema": "./tools/bind-schema.mjs"
+  },
+  "files": [
+    "contract",
+    "php",
+    "src",
+    "tools",
+    "conformance",
+    "test",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=18.17",
+    "php": ">=8.0"
+  },
+  "peerDependencies": {
+    "react": ">=18"
+  },
+  "journalKit": {
+    "kit_version": "1.0.0",
+    "api_version": "v1",
+    "schema_versions": [
+      "1.0"
+    ]
+  },
+  "scripts": {
+    "test": "node --test test/contract.test.mjs"
+  }
+}

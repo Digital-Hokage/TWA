@@ -7,6 +7,13 @@ import { NAV } from '../lib/constants'
 import Icon from './Icon'
 import Logo from './Logo'
 
+/** Active for the exact route (with or without trailing slash) and, for the Journal, its articles. */
+function isActive(pathname: string | null, href: string) {
+  if (!pathname) return false
+  const path = pathname.replace(/\/+$/, '') || '/'
+  return path === href || (href === '/blog' && path.startsWith('/blog/'))
+}
+
 export default function Header() {
   const [open, setOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -41,14 +48,14 @@ export default function Header() {
     >
       <div className="container flex-between" style={{ minHeight: 64, padding: '0 1.5rem' }}>
         {/* Logo */}
-        <Link href="/" aria-label="Thalassemia Welfare Association Chennai — Home" style={{ textDecoration: 'none' }}>
+        <Link href="/" aria-label="Thalassemia Welfare Association Chennai — Home" style={{ textDecoration: 'none', flexShrink: 0 }}>
           <Logo />
         </Link>
 
         {/* Desktop nav */}
         <nav aria-label="Primary" className="desktop-nav" style={{ display: 'flex', alignItems: 'center', gap: '0.125rem' }}>
           {NAV.map((item) => {
-            const active = pathname === item.href
+            const active = isActive(pathname, item.href)
             return (
               <Link
                 key={item.href}
@@ -56,9 +63,7 @@ export default function Header() {
                 aria-current={active ? 'page' : undefined}
                 className="nav-link"
                 style={{
-                  padding: '0.5rem 0.7rem',
                   fontWeight: active ? 500 : 400,
-                  fontSize: '0.875rem',
                   color: active ? 'var(--color-primary)' : 'var(--color-ink-muted)',
                   textDecoration: 'none',
                   transition: 'color .15s ease',
@@ -73,8 +78,8 @@ export default function Header() {
             href="/donate"
             className="btn btn-primary"
             style={{
-              marginLeft: '0.75rem', fontWeight: 500, fontSize: '0.875rem',
-              padding: '0.5rem 1.25rem', minHeight: 0,
+              marginLeft: '0.5rem', fontWeight: 500, fontSize: '0.875rem',
+              padding: '0.5rem 1.25rem', minHeight: 0, whiteSpace: 'nowrap',
             }}
           >
             Donate
@@ -112,7 +117,7 @@ export default function Header() {
       >
         <nav aria-label="Mobile" style={{ padding: '0.25rem 1.25rem 1.25rem' }}>
           {NAV.map((item, i) => {
-            const active = pathname === item.href
+            const active = isActive(pathname, item.href)
             return (
               <Link
                 key={item.href}
@@ -139,9 +144,22 @@ export default function Header() {
       </div>
 
       <style jsx>{`
-        @media (max-width: 920px) {
+        /* Ten primary items need ~1,130px beside the logo. Tighten spacing just above the
+           breakpoint, and switch to the menu button below it, so labels never wrap. */
+        :global(.desktop-nav .nav-link) {
+          padding: 0.5rem 0.5rem;
+          font-size: 0.875rem;
+          white-space: nowrap;
+        }
+        @media (max-width: 1240px) {
+          :global(.desktop-nav .nav-link) { padding: 0.5rem 0.4rem; }
+        }
+        @media (max-width: 1180px) {
           :global(.desktop-nav) { display: none !important; }
           .mobile-toggle { display: inline-flex !important; }
+        }
+        @media (min-width: 1181px) {
+          :global(.mobile-nav) { display: none !important; }
         }
         :global(.nav-link:hover) {
           color: var(--color-primary) !important;

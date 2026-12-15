@@ -1,0 +1,334 @@
+{
+  "$comment": "journal-kit core contract. Single source of truth for layout presets, block definitions, roles, publishing rules and limits. The PHP core, the React core and the published JSON Schema all read this file. Changing it is a kit release: see README.md#versioning.",
+  "kit": "journal-kit",
+  "kit_version": "1.0.0",
+  "api_version": "v1",
+  "schema_versions": [
+    "1.0"
+  ],
+  "identifiers": {
+    "site_id": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+    "topic_id": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+    "slug": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+    "slug_min_length": 3,
+    "slug_max_length": 80,
+    "external_post_id": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$",
+    "language": "^[a-z]{2,3}(?:-[A-Z]{2})?$"
+  },
+  "reserved_slugs": [
+    "preview",
+    "sitemap",
+    "feed",
+    "rss",
+    "desk",
+    "admin",
+    "api",
+    "page",
+    "topic",
+    "tag",
+    "search",
+    "new",
+    "edit",
+    "index",
+    "shell"
+  ],
+  "limits": {
+    "max_body_bytes": 524288,
+    "max_blocks": 150,
+    "max_topics": 4,
+    "max_authors": 5,
+    "max_sources": 30,
+    "list_limit": 200,
+    "preview_ttl_seconds": {
+      "min": 300,
+      "max": 86400,
+      "default": 3600
+    },
+    "words_per_minute": 200
+  },
+  "layouts": {
+    "story": {
+      "label": "Story",
+      "description": "Narrative article: immersive photo hero, drop cap, pull quotes.",
+      "palette": "rose",
+      "hero_with_image": "immersive",
+      "hero_without_image": "typographic",
+      "always_sensitive": false,
+      "requires": []
+    },
+    "guide": {
+      "label": "Guide",
+      "description": "Practical guide: a contents menu built from level-2 headings, FAQs, checklists and quizzes. Always treated as sensitive (health_content) for review purposes.",
+      "palette": "ocean",
+      "hero_with_image": "split",
+      "hero_without_image": "typographic",
+      "always_sensitive": true,
+      "requires": []
+    },
+    "event": {
+      "label": "Event",
+      "description": "Event journal: date and place under the title, timeline, highlights and a photo gallery.",
+      "palette": "sunrise",
+      "hero_with_image": "banner",
+      "hero_without_image": "typographic",
+      "always_sensitive": false,
+      "requires": [
+        "event.start_date"
+      ]
+    }
+  },
+  "palettes": {
+    "sage": {
+      "accent": "#375939",
+      "soft": "#EDF3ED",
+      "line": "#C9D8C9",
+      "hero_bg": "#1F3A22"
+    },
+    "rose": {
+      "accent": "#9E4840",
+      "soft": "#FAEAE9",
+      "line": "#EBC9C5",
+      "hero_bg": "#5B2621"
+    },
+    "ocean": {
+      "accent": "#1D5C73",
+      "soft": "#E5F0F4",
+      "line": "#C3DCE6",
+      "hero_bg": "#0F3A49"
+    },
+    "sunrise": {
+      "accent": "#8A4B0F",
+      "soft": "#FDF0DF",
+      "line": "#F0D3AE",
+      "hero_bg": "#5A3410"
+    },
+    "ink": {
+      "accent": "#1F2937",
+      "soft": "#F1F3F5",
+      "line": "#D5DAE1",
+      "hero_bg": "#111827"
+    }
+  },
+  "hero_styles": {
+    "immersive": {
+      "label": "Immersive photo",
+      "needs_image": true
+    },
+    "split": {
+      "label": "Split",
+      "needs_image": true
+    },
+    "banner": {
+      "label": "Banner",
+      "needs_image": true
+    },
+    "typographic": {
+      "label": "Typographic",
+      "needs_image": false
+    }
+  },
+  "inline_formatting": [
+    "**bold**",
+    "*italic*",
+    "[label](https://example.org)"
+  ],
+  "media": {
+    "extensions": [
+      "jpg",
+      "jpeg",
+      "png",
+      "webp",
+      "avif",
+      "gif"
+    ],
+    "rules": [
+      "Images are a site-relative path under one of the site's media paths, or an https URL on an approved host (both listed by GET /capabilities).",
+      "SVG and other active formats are never accepted.",
+      "Alt text is required unless the image is marked decorative.",
+      "Site-relative images must exist on the server before a revision can be published (422 media_missing)."
+    ]
+  },
+  "blocks": {
+    "heading": {
+      "interactive": false,
+      "fields": {
+        "text": "plain, required, ≤120",
+        "level": "2 or 3 (default 2)",
+        "id": "anchor id (lowercase-hyphen, ≤60); generated from text when omitted, made unique"
+      },
+      "notes": "Level-2 headings build the guide contents menu and are focusable jump targets."
+    },
+    "paragraph": {
+      "interactive": false,
+      "fields": {
+        "text": "rich, required, ≤5000, line breaks allowed",
+        "lead": "boolean"
+      }
+    },
+    "quote": {
+      "interactive": false,
+      "fields": {
+        "text": "plain, required, ≤600",
+        "attribution": "plain ≤80",
+        "role": "plain ≤80",
+        "style": "pull | block (default pull)"
+      }
+    },
+    "image": {
+      "interactive": false,
+      "fields": {
+        "image": "media, required",
+        "width": "content | wide | full (default content)"
+      }
+    },
+    "gallery": {
+      "interactive": true,
+      "fields": {
+        "title": "plain ≤120",
+        "images": "2–24 media"
+      },
+      "keyboard": "Thumbnails are buttons. The lightbox is a modal dialog: Left/Right move between photos, Escape closes, focus returns to the thumbnail. The photo position is announced."
+    },
+    "list": {
+      "interactive": false,
+      "fields": {
+        "style": "bullet | number (default bullet)",
+        "items": "1–30 rich ≤500"
+      }
+    },
+    "checklist": {
+      "interactive": true,
+      "fields": {
+        "title": "plain ≤120",
+        "items": "1–40 of { text: rich ≤300 (required), note: rich ≤300 }"
+      },
+      "keyboard": "Native checkboxes with labels. Progress is announced politely. Ticks are saved in the reader's own browser only; nothing is sent to the server."
+    },
+    "faq": {
+      "interactive": true,
+      "fields": {
+        "title": "plain ≤120",
+        "items": "1–30 of { question: plain ≤200, answer: rich ≤2000 }"
+      },
+      "keyboard": "Each question is a button inside a heading (Enter/Space toggles, aria-expanded); answers are labelled regions."
+    },
+    "quiz": {
+      "interactive": true,
+      "fields": {
+        "title": "plain ≤120",
+        "questions": "1–15 of { prompt: plain ≤300, options: 2–6 plain ≤200, answer: index of the correct option, explanation: rich ≤1000 }"
+      },
+      "keyboard": "Each question is a fieldset of radio buttons. Check answer / Try again are buttons; the verdict and explanation are announced politely."
+    },
+    "callout": {
+      "interactive": false,
+      "fields": {
+        "tone": "info | warning | success | note (default info)",
+        "title": "plain ≤120",
+        "text": "rich, required, ≤1500"
+      }
+    },
+    "timeline": {
+      "interactive": false,
+      "fields": {
+        "title": "plain ≤120",
+        "items": "1–40 of { time: plain ≤40, title: plain ≤120, text: rich ≤1000, image: media }"
+      }
+    },
+    "highlights": {
+      "interactive": false,
+      "fields": {
+        "title": "plain ≤120",
+        "items": "1–8 of { value: plain ≤24, label: plain ≤80 }"
+      }
+    },
+    "cta": {
+      "interactive": false,
+      "fields": {
+        "title": "plain, required, ≤120",
+        "text": "rich ≤300",
+        "label": "plain, required, ≤40",
+        "href": "link, required"
+      }
+    },
+    "divider": {
+      "interactive": false,
+      "fields": {}
+    }
+  },
+  "roles": {
+    "agent": [
+      "capabilities",
+      "posts.read",
+      "posts.create",
+      "posts.update",
+      "posts.preview"
+    ],
+    "editor": [
+      "capabilities",
+      "posts.read",
+      "posts.create",
+      "posts.update",
+      "posts.preview",
+      "posts.review",
+      "posts.feature"
+    ],
+    "publisher": [
+      "capabilities",
+      "posts.read",
+      "posts.create",
+      "posts.update",
+      "posts.preview",
+      "posts.review",
+      "posts.feature",
+      "posts.publish",
+      "posts.unpublish"
+    ]
+  },
+  "review_policies": {
+    "all_agent": "Every agent-written revision needs a human approval of that exact revision before it can be published.",
+    "agent_health": "Agent-written revisions need a human approval only when they are sensitive (health_content true, a layout that is always sensitive, or a topic the site marks as sensitive)."
+  },
+  "default_review_policy": "all_agent",
+  "workflow": {
+    "states": [
+      "draft",
+      "published",
+      "unpublished"
+    ],
+    "rules": [
+      "Agents are draft-only: they can create and revise drafts and request private previews. Reviewing needs an editor credential; publishing and unpublishing need a separate publisher credential.",
+      "Every write stores a new immutable revision with its actor (credential), role, actor type and optional submitted_by provenance.",
+      "external_post_id is the stable identity chosen by the client. Re-sending an identical create, or an identical update with the same base_revision, returns the stored result (idempotent_replay) instead of a duplicate.",
+      "Updates must send base_revision = the latest revision the client saw; anything older is rejected with 409 stale_revision.",
+      "A revision counts as agent-written when an agent credential submitted it or when submitted_by.agent names an agent (a human relaying agent text). Once agent-written, a post stays agent_involved.",
+      "Under the active review policy, publishing requires an 'approved' decision on that exact revision; a newer revision needs its own approval.",
+      "Only the latest revision can be published. Publishing checks that site-relative images exist.",
+      "While a published article is being revised, readers keep seeing the published revision until a newer one is published.",
+      "Unpublishing takes the article offline (410 Gone) and removes it from the sitemap. Changing the slug of a published article leaves a 301 redirect from the old URL.",
+      "Previews are signed, expiring links to one revision. They are never cached or indexed and never appear in listings or sitemaps."
+    ]
+  },
+  "errors": {
+    "moved": 301,
+    "invalid_json": 400,
+    "unauthorized": 401,
+    "forbidden": 403,
+    "https_required": 403,
+    "site_mismatch": 403,
+    "preview_invalid": 403,
+    "not_found": 404,
+    "method_not_allowed": 405,
+    "post_exists": 409,
+    "stale_revision": 409,
+    "slug_taken": 409,
+    "review_required": 409,
+    "gone": 410,
+    "payload_too_large": 413,
+    "unsupported_media_type": 415,
+    "validation_failed": 422,
+    "media_missing": 422,
+    "internal_error": 500,
+    "not_configured": 503
+  }
+}

@@ -1,0 +1,37 @@
+/* UPI donation panel (app/components/UpiPayment.tsx) */
+.upi-panel { border: 1.5px solid var(--color-border-strong); border-radius: var(--radius-lg); padding: 1.1rem; margin: 0.25rem 0 1.25rem; background: #fff; }
+.upi-panel:focus { outline: none; }
+.upi-panel--active { border-color: var(--color-primary); box-shadow: var(--shadow-sm); }
+.upi-head { display: flex; gap: 0.75rem; align-items: flex-start; margin-bottom: 0.9rem; }
+.upi-badge { flex-shrink: 0; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; background: var(--color-ink); color: #fff; border-radius: 6px; padding: 0.3rem 0.45rem; }
+.upi-title { font-weight: 700; color: var(--color-ink); line-height: 1.35; }
+.upi-sub { font-size: 0.85rem; color: var(--color-text-subtle); margin-top: 0.15rem; }
+/* IDs and references stay whole; they only break if a single line truly cannot hold them. */
+.upi-mono { font-family: var(--font-mono, ui-monospace, monospace); font-weight: 600; color: var(--color-ink); overflow-wrap: anywhere; }
+.upi-mobile { margin-bottom: 0.9rem; }
+.upi-app-btn { min-height: 56px; font-size: 1.05rem; }
+.upi-body { display: grid; gap: 1.25rem; }
+@media (min-width: 640px) { .upi-body:not(.upi-body--mobile) { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); align-items: start; } }
+.upi-qr { margin: 0; text-align: center; }
+.upi-qr--card { background: #fff; border: 1px solid var(--color-border); border-radius: var(--radius); padding: 0.75rem; }
+.upi-qr figcaption { display: flex; flex-direction: column; gap: 0.15rem; margin-top: 0.5rem; font-size: 0.82rem; color: var(--color-text-subtle); }
+.upi-qr-amount { font-size: 1.25rem; font-weight: 800; color: var(--color-ink); }
+.upi-qr-details summary { cursor: pointer; font-weight: 600; color: var(--color-primary-dark); min-height: 44px; display: flex; align-items: center; gap: 0.5rem; list-style: none; }
+.upi-qr-details summary::-webkit-details-marker { display: none; }
+.upi-qr-details summary::before { content: ''; flex-shrink: 0; width: 0.5rem; height: 0.5rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 0.15s ease; }
+.upi-qr-details[open] summary::before { transform: rotate(45deg); }
+.upi-qr-details summary:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px; border-radius: 4px; }
+.upi-qr-details[open] summary { margin-bottom: 0.5rem; }
+@media (prefers-reduced-motion: reduce) { .upi-qr-details summary::before { transition: none; } }
+.upi-steps { padding-left: 1.2rem; font-size: 0.9rem; color: var(--color-ink-muted); line-height: 1.6; margin-bottom: 0.75rem; }
+.upi-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.4rem 0.75rem; padding: 0.6rem 0; border-bottom: 1px solid var(--color-border); }
+.upi-row > div { display: flex; flex-direction: column; flex: 1 1 11rem; min-width: 0; }
+.upi-label { font-size: 0.7rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--color-text-subtle); }
+.upi-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.5rem; }
+.upi-note { background: #FFFBEB; border: 1px solid #FCD34D; color: #78350F; border-radius: var(--radius); padding: 0.75rem 0.9rem; font-size: 0.88rem; margin: 0.6rem 0; }
+.upi-hint { font-size: 0.8rem; color: var(--color-text-subtle); margin-top: 0.5rem; }
+.upi-claim { margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--color-border-strong); }
+.upi-claim-label { display: block; font-size: 0.875rem; font-weight: 600; color: var(--color-text); margin-bottom: 0.4rem; }
+.upi-claim-row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.upi-claim-row .input { flex: 1 1 11rem; min-width: 0; }
+.upi-panel--muted { color: var(--color-ink-muted); font-size: 0.9rem; background: var(--color-surface); }

@@ -1,0 +1,20 @@
+{
+  "schema_version": "1.0",
+  "site_id": "kestrel-makers",
+  "external_post_id": "sample:story-lathe",
+  "slug": "sample-restoring-the-old-lathe",
+  "title": "[SAMPLE] Restoring the old lathe",
+  "dek": "Sample content: three members, one seized headstock and six weeks of Thursday evenings.",
+  "summary": "A sample member story for the portability check: a photo hero, a pull quote and a call to action, in the makerspace's own branding.",
+  "layout": "story",
+  "topics": ["projects", "members"],
+  "byline": { "authors": [{ "name": "Sample Writer", "role": "Member" }] },
+  "submitted_by": { "agent": "sample-agent", "run_id": "sample-1" },
+  "hero": { "image": { "src": "/assets/notes/lathe.jpg", "alt": "A cleaned-up metal lathe on a workbench", "credit": "Sample image" } },
+  "blocks": [
+    { "type": "paragraph", "text": "The lathe arrived on a pallet, *very* rusty and missing a belt. Nobody knew if it would turn again." },
+    { "type": "quote", "text": "We took photos of every bolt before we touched it. That saved us twice.", "attribution": "A member", "style": "pull" },
+    { "type": "paragraph", "text": "Read the [induction notes](/visit/) before using the machines, or browse [the city's maker map](https://example.org/makers)." },
+    { "type": "cta", "title": "Bring a project", "text": "Open evenings are every Thursday.", "label": "Plan a visit", "href": "/visit/" }
+  ]
+}

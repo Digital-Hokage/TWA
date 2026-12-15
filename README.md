@@ -20,6 +20,8 @@ plain CSS variables and utility classes).
 | `/transparency` | Registrations, annual reports, governance principles, grievance redressal |
 | `/contact` | Address, helpline, email, contact form |
 | `/stories` | Patient stories (consent-first; to be filled with real stories) |
+| `/blog`, `/blog/<slug>` | TWA Journal: community stories, awareness guides, event journals (served by `api/page.php`) |
+| `/journal-desk` | Unlisted page where TWA editors preview, review, publish and unpublish Journal posts |
 | `/privacy`, `/terms` | Legal pages |
 | `/sitemap.xml`, `/robots.txt` | SEO |
 
@@ -31,6 +33,30 @@ API routes (Next.js route handlers, no separate backend needed):
 
 All three routes do server-side validation, return structured
 `{ ok, data?, error?, fields? }` JSON, and log accepted submissions.
+
+## Journal and UPI donations (PHP on the same host)
+
+- **TWA Journal + publishing connector**: versioned API at `/api/v1` for drafting agents
+  (draft-only) and TWA editors/publishers. See [docs/journal-connector/README.md](docs/journal-connector/README.md).
+  The Journal is the first integration of **journal-kit**, a reusable blog module:
+  - [packages/journal-kit/](packages/journal-kit/README.md): the versioned core (schema, blocks, layouts, publishing rules, connector contract, PHP and React).
+  - [integrations/twa-journal/](integrations/twa-journal/README.md): TWA's branding, categories, navigation, adapters and credentials.
+  - [examples/sample-site/](examples/sample-site/README.md): a second, fictional site that proves the kit is portable.
+
+  Donation code is separate and does not use the kit.
+- **UPI donations**: a QR code and a "Pay ₹X with a UPI app" button, both built from one
+  server-validated link to `PPQR01.REORGO@iob`, plus verification and reconciliation. See [docs/donations-upi.md](docs/donations-upi.md).
+- Setup, private config and the launch checklist are in [DEPLOYMENT.md](DEPLOYMENT.md).
+
+```powershell
+npm run test:schema                      # JSON Schema + demo payloads
+npm run test:kit                         # journal-kit contract consistency (PHP checks need PHP_BIN)
+npm run build:sample; $env:PHP_BIN="C:\php\php.exe"; npm run test:portability   # second site on the same, unchanged core
+npm run test:ui                          # browser tests (Edge/Chrome) against a mock server; screenshots in test-results/ui
+$env:PHP_BIN="C:\php\php.exe"; npm run test:api   # PHP API end-to-end (throwaway DB, mock secrets)
+$env:PHP_BIN="C:\php\php.exe"; npm run test:e2e   # browser + real PHP: drafts → desk review/publish → articles → donate
+npm run mock                             # browse the built site with demo Journal posts at http://127.0.0.1:8094
+```
 
 ## Local development
 

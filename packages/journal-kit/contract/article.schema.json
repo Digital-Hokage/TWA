@@ -1,0 +1,874 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:journal-kit:article:1.0",
+  "title": "journal-kit article draft (schema 1.0)",
+  "description": "Generic schema 1.0 for article drafts sent to any journal-kit connector (POST {api}/posts to create, PUT {api}/posts/{external_post_id} with base_revision to update). Site-specific values (site_id, topic ids, languages, media paths) are open patterns here; each site publishes a bound copy (tools/bind-schema.mjs) with those values fixed. Content is structured data only: raw HTML, scripts and CSS are rejected. Inline formatting in rich fields is limited to **bold**, *italic* and [label](url). The server re-validates everything and returns field-level errors.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "site_id",
+    "external_post_id",
+    "slug",
+    "title",
+    "summary",
+    "layout",
+    "byline",
+    "blocks"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "site_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "maxLength": 64,
+      "description": "The receiving site. Bound to one value in each site's published schema; content for another site is rejected with 403 site_mismatch."
+    },
+    "external_post_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{2,127}$",
+      "description": "Stable ID chosen by the portal/agent. The same ID always refers to the same post: retrying a create with identical content is safe."
+    },
+    "base_revision": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Updates only: the latest revision you fetched. A mismatch returns 409 stale_revision."
+    },
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "minLength": 3,
+      "maxLength": 80,
+      "not": {
+        "enum": [
+          "preview",
+          "sitemap",
+          "feed",
+          "rss",
+          "desk",
+          "admin",
+          "api",
+          "page",
+          "topic",
+          "tag",
+          "search",
+          "new",
+          "edit",
+          "index",
+          "shell"
+        ]
+      },
+      "description": "Public URL becomes {site origin}{journal path}/{slug}/"
+    },
+    "title": {
+      "$ref": "#/$defs/plain",
+      "minLength": 4,
+      "maxLength": 140
+    },
+    "dek": {
+      "$ref": "#/$defs/plain",
+      "maxLength": 280,
+      "description": "Standfirst shown under the title."
+    },
+    "summary": {
+      "$ref": "#/$defs/plain",
+      "minLength": 20,
+      "maxLength": 300,
+      "description": "Used on cards and as the meta description."
+    },
+    "layout": {
+      "enum": [
+        "story",
+        "guide",
+        "event"
+      ],
+      "description": "story = narrative article; guide = practical guide (contents menu from level-2 headings; always treated as sensitive for review); event = event journal (needs event.start_date)."
+    },
+    "palette": {
+      "enum": [
+        "sage",
+        "rose",
+        "ocean",
+        "sunrise",
+        "ink"
+      ],
+      "description": "Optional. Defaults: story=rose, guide=ocean, event=sunrise."
+    },
+    "hero": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "style": {
+          "enum": [
+            "immersive",
+            "split",
+            "banner",
+            "typographic"
+          ],
+          "description": "Optional. Defaults with an image: story=immersive, guide=split, event=banner; without an image: typographic."
+        },
+        "image": {
+          "$ref": "#/$defs/mediaNoCaption"
+        },
+        "kicker": {
+          "$ref": "#/$defs/plain",
+          "maxLength": 40
+        }
+      }
+    },
+    "topics": {
+      "type": "array",
+      "maxItems": 4,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+        "maxLength": 40,
+        "description": "A topic id from the site's list (GET {api}/capabilities → topics)."
+      }
+    },
+    "health_content": {
+      "type": "boolean",
+      "description": "Set true for health, medical or safety information. Guides and topics the site marks as sensitive are treated as health content regardless. Under the review policies, agent-written health content needs a human editor's approval before it can be published."
+    },
+    "language": {
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(?:-[A-Z]{2})?$",
+      "description": "One of the site's languages (GET {api}/capabilities → languages). Defaults to the site's first language."
+    },
+    "byline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "authors"
+      ],
+      "properties": {
+        "authors": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "name"
+            ],
+            "properties": {
+              "name": {
+                "$ref": "#/$defs/plain",
+                "minLength": 2,
+                "maxLength": 80
+              },
+              "role": {
+                "$ref": "#/$defs/plain",
+                "maxLength": 80
+              }
+            }
+          }
+        }
+      }
+    },
+    "submitted_by": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Provenance recorded with the revision (not shown publicly). The authenticated token's actor is always recorded too.",
+      "properties": {
+        "agent": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "model": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "run_id": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "portal": {
+          "type": "string",
+          "maxLength": 80
+        }
+      }
+    },
+    "event": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start_date"
+      ],
+      "properties": {
+        "start_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "end_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "location": {
+          "$ref": "#/$defs/plain",
+          "maxLength": 120
+        }
+      }
+    },
+    "sources": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "title"
+        ],
+        "properties": {
+          "title": {
+            "$ref": "#/$defs/plain",
+            "maxLength": 200
+          },
+          "url": {
+            "$ref": "#/$defs/link"
+          },
+          "publisher": {
+            "$ref": "#/$defs/plain",
+            "maxLength": 120
+          },
+          "accessed": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      }
+    },
+    "seo": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "$ref": "#/$defs/plain",
+          "maxLength": 70
+        },
+        "description": {
+          "$ref": "#/$defs/plain",
+          "maxLength": 160
+        },
+        "social_image": {
+          "$ref": "#/$defs/mediaNoCaption"
+        }
+      }
+    },
+    "featured": {
+      "type": "boolean",
+      "description": "Editor-only. Ignored (with a warning) when sent with an agent token."
+    },
+    "editor_notes": {
+      "type": "string",
+      "maxLength": 2000,
+      "description": "Private note to the human editor; never published."
+    },
+    "blocks": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 150,
+      "items": {
+        "$ref": "#/$defs/block"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "layout": {
+            "const": "event"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "event"
+        ]
+      }
+    }
+  ],
+  "$defs": {
+    "plain": {
+      "type": "string",
+      "description": "Plain text. Anything that looks like an HTML tag is rejected.",
+      "not": {
+        "pattern": "</?[a-zA-Z][a-zA-Z0-9-]*(\\s[^<>]*)?/?>|<!--"
+      }
+    },
+    "rich": {
+      "type": "string",
+      "description": "Text with **bold**, *italic* and [label](url) only. Line breaks allowed. Links must pass the link rules.",
+      "not": {
+        "pattern": "</?[a-zA-Z][a-zA-Z0-9-]*(\\s[^<>]*)?/?>|<!--|\\]\\(\\s*(javascript|vbscript|data|file):"
+      }
+    },
+    "link": {
+      "type": "string",
+      "maxLength": 2048,
+      "pattern": "^(https?://[^\\s<>\"'`]+|/(?!/)[^\\s<>\"'`]*|#[A-Za-z0-9_-]{1,80}|mailto:[^@\\s]+@[^@\\s]+\\.[A-Za-z]{2,}|tel:\\+?[0-9() -]{3,24})$"
+    },
+    "mediaSrc": {
+      "type": "string",
+      "description": "A site-relative path under one of the site's media paths, or an https URL on an approved host (GET {api}/capabilities → media). jpg, jpeg, png, webp, avif or gif. Site-path images must exist on the server before publishing.",
+      "pattern": "^(?!.*\\.\\.)(?:/(?:[A-Za-z0-9._-]+/)*[A-Za-z0-9._-]+|https://[^\\s<>\"'`]+)\\.(?:jpe?g|png|webp|avif|gif)$"
+    },
+    "media": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "src"
+      ],
+      "properties": {
+        "src": {
+          "$ref": "#/$defs/mediaSrc"
+        },
+        "alt": {
+          "$ref": "#/$defs/plain",
+          "maxLength": 300,
+          "description": "Required unless decorative is true."
+        },
+        "caption": {
+          "$ref": "#/$defs/plain",
+          "maxLength": 300
+        },
+        "credit": {
+          "$ref": "#/$defs/plain",
+          "maxLength": 120
+        },
+        "decorative": {
+          "type": "boolean"
+        },
+        "focal": {
+          "enum": [
+            "center",
+            "top",
+            "bottom"
+          ]
+        }
+      },
+      "if": {
+        "not": {
+          "properties": {
+            "decorative": {
+              "const": true
+            }
+          },
+          "required": [
+            "decorative"
+          ]
+        }
+      },
+      "then": {
+        "required": [
+          "alt"
+        ]
+      }
+    },
+    "mediaNoCaption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "src"
+      ],
+      "properties": {
+        "src": {
+          "$ref": "#/$defs/mediaSrc"
+        },
+        "alt": {
+          "$ref": "#/$defs/plain",
+          "maxLength": 300
+        },
+        "credit": {
+          "$ref": "#/$defs/plain",
+          "maxLength": 120
+        },
+        "decorative": {
+          "type": "boolean"
+        },
+        "focal": {
+          "enum": [
+            "center",
+            "top",
+            "bottom"
+          ]
+        }
+      },
+      "if": {
+        "not": {
+          "properties": {
+            "decorative": {
+              "const": true
+            }
+          },
+          "required": [
+            "decorative"
+          ]
+        }
+      },
+      "then": {
+        "required": [
+          "alt"
+        ]
+      }
+    },
+    "block": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "text"
+          ],
+          "properties": {
+            "type": {
+              "const": "heading"
+            },
+            "text": {
+              "$ref": "#/$defs/plain",
+              "maxLength": 120
+            },
+            "level": {
+              "enum": [
+                2,
+                3
+              ]
+            },
+            "id": {
+              "type": "string",
+              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+              "maxLength": 60
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "text"
+          ],
+          "properties": {
+            "type": {
+              "const": "paragraph"
+            },
+            "text": {
+              "$ref": "#/$defs/rich",
+              "maxLength": 5000
+            },
+            "lead": {
+              "type": "boolean"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "text"
+          ],
+          "properties": {
+            "type": {
+              "const": "quote"
+            },
+            "text": {
+              "$ref": "#/$defs/plain",
+              "maxLength": 600
+            },
+            "attribution": {
+              "$ref": "#/$defs/plain",
+              "maxLength": 80
+            },
+            "role": {
+              "$ref": "#/$defs/plain",
+              "maxLength": 80
+            },
+            "style": {
+              "enum": [
+                "pull",
+                "block"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "image"
+          ],
+          "properties": {
+            "type": {
+              "const": "image"
+            },
+            "image": {
+              "$ref": "#/$defs/media"
+            },
+            "width": {
+              "enum": [
+                "content",
+                "wide",
+                "full"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "images"
+          ],
+          "properties": {
+            "type": {
+              "const": "gallery"
+            },
+            "title": {
+              "$ref": "#/$defs/plain",
+              "maxLength": 120
+            },
+            "images": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 24,
+              "items": {
+                "$ref": "#/$defs/media"
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "items"
+          ],
+          "properties": {
+            "type": {
+              "const": "list"
+            },
+            "style": {
+              "enum": [
+                "bullet",
+                "number"
+              ]
+            },
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 30,
+              "items": {
+                "$ref": "#/$defs/rich",
+                "maxLength": 500
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "items"
+          ],
+          "properties": {
+            "type": {
+              "const": "checklist"
+            },
+            "title": {
+              "$ref": "#/$defs/plain",
+              "maxLength": 120
+            },
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 40,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "text"
+                ],
+                "properties": {
+                  "text": {
+                    "$ref": "#/$defs/rich",
+                    "maxLength": 300
+                  },
+                  "note": {
+                    "$ref": "#/$defs/rich",
+                    "maxLength": 300
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "items"
+          ],
+          "properties": {
+            "type": {
+              "const": "faq"
+            },
+            "title": {
+              "$ref": "#/$defs/plain",
+              "maxLength": 120
+            },
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 30,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "question",
+                  "answer"
+                ],
+                "properties": {
+                  "question": {
+                    "$ref": "#/$defs/plain",
+                    "maxLength": 200
+                  },
+                  "answer": {
+                    "$ref": "#/$defs/rich",
+                    "maxLength": 2000
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "questions"
+          ],
+          "properties": {
+            "type": {
+              "const": "quiz"
+            },
+            "title": {
+              "$ref": "#/$defs/plain",
+              "maxLength": 120
+            },
+            "questions": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 15,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "prompt",
+                  "options",
+                  "answer",
+                  "explanation"
+                ],
+                "properties": {
+                  "prompt": {
+                    "$ref": "#/$defs/plain",
+                    "maxLength": 300
+                  },
+                  "options": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 6,
+                    "items": {
+                      "$ref": "#/$defs/plain",
+                      "maxLength": 200
+                    }
+                  },
+                  "answer": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Zero-based index into options."
+                  },
+                  "explanation": {
+                    "$ref": "#/$defs/rich",
+                    "maxLength": 1000,
+                    "description": "Revealed after the reader checks their answer."
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "text"
+          ],
+          "properties": {
+            "type": {
+              "const": "callout"
+            },
+            "tone": {
+              "enum": [
+                "info",
+                "warning",
+                "success",
+                "note"
+              ]
+            },
+            "title": {
+              "$ref": "#/$defs/plain",
+              "maxLength": 120
+            },
+            "text": {
+              "$ref": "#/$defs/rich",
+              "maxLength": 1500
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "items"
+          ],
+          "properties": {
+            "type": {
+              "const": "timeline"
+            },
+            "title": {
+              "$ref": "#/$defs/plain",
+              "maxLength": 120
+            },
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 40,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "time",
+                  "title"
+                ],
+                "properties": {
+                  "time": {
+                    "$ref": "#/$defs/plain",
+                    "maxLength": 40
+                  },
+                  "title": {
+                    "$ref": "#/$defs/plain",
+                    "maxLength": 120
+                  },
+                  "text": {
+                    "$ref": "#/$defs/rich",
+                    "maxLength": 1000
+                  },
+                  "image": {
+                    "$ref": "#/$defs/media"
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "items"
+          ],
+          "properties": {
+            "type": {
+              "const": "highlights"
+            },
+            "title": {
+              "$ref": "#/$defs/plain",
+              "maxLength": 120
+            },
+            "items": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "value",
+                  "label"
+                ],
+                "properties": {
+                  "value": {
+                    "$ref": "#/$defs/plain",
+                    "maxLength": 24
+                  },
+                  "label": {
+                    "$ref": "#/$defs/plain",
+                    "maxLength": 80
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "title",
+            "label",
+            "href"
+          ],
+          "properties": {
+            "type": {
+              "const": "cta"
+            },
+            "title": {
+              "$ref": "#/$defs/plain",
+              "maxLength": 120
+            },
+            "text": {
+              "$ref": "#/$defs/rich",
+              "maxLength": 300
+            },
+            "label": {
+              "$ref": "#/$defs/plain",
+              "maxLength": 40
+            },
+            "href": {
+              "$ref": "#/$defs/link"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "divider"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

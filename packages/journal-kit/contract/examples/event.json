@@ -1,0 +1,22 @@
+{
+  "schema_version": "1.0",
+  "site_id": "example-site",
+  "external_post_id": "example:event-001",
+  "slug": "example-open-day-recap",
+  "title": "Open day recap",
+  "summary": "An example event journal showing the event layout: a timeline, highlights and a photo gallery.",
+  "layout": "event",
+  "topics": ["events"],
+  "event": { "start_date": "2026-05-02", "location": "Example Hall" },
+  "byline": { "authors": [{ "name": "Example Editor" }] },
+  "blocks": [
+    { "type": "highlights", "items": [{ "value": "120", "label": "visitors" }, { "value": "8", "label": "workshops" }] },
+    { "type": "timeline", "items": [{ "time": "10:00", "title": "Doors open" }, { "time": "12:30", "title": "Lunch", "text": "Shared tables in the courtyard." }] },
+    { "type": "gallery", "title": "Photos", "images": [
+      { "src": "/images/example/open-day-1.jpg", "alt": "Visitors at a workbench" },
+      { "src": "/images/example/open-day-2.jpg", "alt": "A child holding a finished birdhouse" }
+    ] },
+    { "type": "divider" },
+    { "type": "list", "style": "number", "items": ["Thank the volunteers", "Plan the next one"] }
+  ]
+}
