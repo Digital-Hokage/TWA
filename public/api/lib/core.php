@@ -17,7 +17,7 @@ declare(strict_types=1);
 if (!defined('TWA_API')) { http_response_code(404); exit; }
 
 const TWA_API_VERSION = 'v1';
-const TWA_DB_SCHEMA = 1;
+const TWA_DB_SCHEMA = 2;
 
 final class ApiError extends Exception
 {
@@ -463,6 +463,26 @@ CREATE TABLE IF NOT EXISTS rate_limits (
   bucket       TEXT    PRIMARY KEY,
   window_start INTEGER NOT NULL,
   hits         INTEGER NOT NULL
+);
+SQL);
+        }
+        if ($version < 2) {
+            // Images uploaded through the Journal connector; the files are in /journal-media/.
+            $pdo->exec(<<<SQL
+CREATE TABLE IF NOT EXISTS journal_media (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  site_id    TEXT    NOT NULL,
+  path       TEXT    NOT NULL,
+  mime       TEXT    NOT NULL,
+  width      INTEGER NOT NULL,
+  height     INTEGER NOT NULL,
+  bytes      INTEGER NOT NULL,
+  sha256     TEXT    NOT NULL,
+  alt        TEXT    NOT NULL DEFAULT '',
+  name       TEXT    NOT NULL DEFAULT '',
+  created_by TEXT    NOT NULL,
+  created_at TEXT    NOT NULL,
+  UNIQUE (site_id, sha256)
 );
 SQL);
         }

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "journal-kit connector API",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "summary": "Versioned publishing connector for agent- and editor-written articles.",
     "description": "The connector contract every journal-kit site implements. Agents create and revise drafts and request private previews; editors review; a separate publisher credential publishes. Paths are relative to the site's API base (site configuration paths.api, e.g. https://example.org/api/v1). Article payloads follow article.schema.json (schema_version 1.0); each site publishes a bound copy. Responses use one envelope: {\"ok\":true,\"data\":…,\"warnings\":[…]} or {\"ok\":false,\"error\":{\"code\":…,\"message\":…}}. Error codes are listed in contract.json → errors.",
     "license": {
@@ -32,6 +32,10 @@
     },
     {
       "name": "Workflow"
+    },
+    {
+      "name": "Media",
+      "description": "The site's image library. Only on sites whose capabilities have media.upload; elsewhere these answer 404."
     },
     {
       "name": "Public",
@@ -1139,6 +1143,445 @@
         }
       }
     },
+    "/media": {
+      "get": {
+        "operationId": "listMedia",
+        "summary": "List uploaded images, newest first, with the posts that use each",
+        "x-permission": "media.read",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Media"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "media": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/MediaItem"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, https_required, site_mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found (this site takes no uploads)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "uploadMedia",
+        "summary": "Upload an image",
+        "x-permission": "media.write",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Media"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "image"
+                ],
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "JPEG, PNG, WebP or GIF, within media.upload.max_bytes."
+                  },
+                  "alt": {
+                    "type": "string",
+                    "maxLength": 300,
+                    "description": "What the image shows."
+                  },
+                  "site_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The same image was already in the library (duplicate: true)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MediaUpload"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MediaUpload"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, https_required, site_mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found (this site takes no uploads)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "payload_too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation_failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media/{media_id}": {
+      "put": {
+        "operationId": "describeMedia",
+        "summary": "Change an image's alt text in the library (posts keep their own)",
+        "x-permission": "media.write",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Media"
+        ],
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,80}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "alt"
+                ],
+                "properties": {
+                  "alt": {
+                    "type": "string",
+                    "maxLength": 300
+                  },
+                  "site_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "media": {
+                          "$ref": "#/components/schemas/MediaItem"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, https_required, site_mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation_failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteMedia",
+        "summary": "Delete an image no post uses",
+        "x-permission": "media.delete",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "Media"
+        ],
+        "parameters": [
+          {
+            "name": "media_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._-]{1,80}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "site_id": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "deleted": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, https_required, site_mismatch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "media_in_use: details.posts lists the external_post_ids",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/public/posts": {
       "get": {
         "operationId": "listPublished",
@@ -1410,6 +1853,7 @@
                   "stale_revision",
                   "slug_taken",
                   "review_required",
+                  "media_in_use",
                   "gone",
                   "payload_too_large",
                   "unsupported_media_type",
@@ -1418,7 +1862,7 @@
                   "internal_error",
                   "not_configured"
                 ],
-                "description": "contract.json → errors. HTTP status for each code: moved 301, invalid_json 400, unauthorized 401, forbidden 403, https_required 403, site_mismatch 403, preview_invalid 403, not_found 404, method_not_allowed 405, post_exists 409, stale_revision 409, slug_taken 409, review_required 409, gone 410, payload_too_large 413, unsupported_media_type 415, validation_failed 422, media_missing 422, internal_error 500, not_configured 503.",
+                "description": "contract.json → errors. HTTP status for each code: moved 301, invalid_json 400, unauthorized 401, forbidden 403, https_required 403, site_mismatch 403, preview_invalid 403, not_found 404, method_not_allowed 405, post_exists 409, stale_revision 409, slug_taken 409, review_required 409, media_in_use 409, gone 410, payload_too_large 413, unsupported_media_type 415, validation_failed 422, media_missing 422, internal_error 500, not_configured 503.",
                 "x-status": {
                   "moved": 301,
                   "invalid_json": 400,
@@ -1433,6 +1877,7 @@
                   "stale_revision": 409,
                   "slug_taken": 409,
                   "review_required": 409,
+                  "media_in_use": 409,
                   "gone": 410,
                   "payload_too_large": 413,
                   "unsupported_media_type": 415,
@@ -1694,6 +2139,27 @@
                 "items": {
                   "type": "string"
                 }
+              },
+              "upload": {
+                "type": "object",
+                "description": "Present when the site keeps an image library (POST /media).",
+                "properties": {
+                  "max_bytes": {
+                    "type": "integer"
+                  },
+                  "min_pixels": {
+                    "type": "integer"
+                  },
+                  "max_pixels": {
+                    "type": "integer"
+                  },
+                  "types": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
               }
             }
           },
@@ -1702,6 +2168,13 @@
               "all_agent",
               "agent_health"
             ]
+          },
+          "sensitive": {
+            "type": "object",
+            "description": "What sensitive content (health_content) means on this site, for editing tools: badge, ask (the checkbox text) and help. Empty when the site does not say.",
+            "additionalProperties": {
+              "type": "string"
+            }
           },
           "limits": {
             "type": "object",
@@ -2215,6 +2688,79 @@
                 "type": "string"
               }
             }
+          }
+        }
+      },
+      "MediaItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "path",
+          "url",
+          "alt",
+          "width",
+          "height",
+          "bytes",
+          "used_by"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string",
+            "description": "Use this as an image src."
+          },
+          "url": {
+            "type": "string"
+          },
+          "alt": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "The file name as uploaded."
+          },
+          "mime": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "created_by": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "used_by": {
+            "type": "object",
+            "description": "external_post_id → title, for posts whose latest or live revision uses it.",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "MediaUpload": {
+        "type": "object",
+        "required": [
+          "media",
+          "duplicate"
+        ],
+        "properties": {
+          "media": {
+            "$ref": "#/components/schemas/MediaItem"
+          },
+          "duplicate": {
+            "type": "boolean"
           }
         }
       }

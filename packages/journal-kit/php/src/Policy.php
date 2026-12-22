@@ -49,9 +49,10 @@ final class Policy
         $policy = $this->site->reviewPolicy();
         $sensitive = $this->isSensitive($content);
         $agent = (bool)$post['agent_involved'];
+        $kind = $this->site->sensitiveCopy()['badge'] ?? 'health or safety';
         $required = $agent && ($policy === 'all_agent' || $sensitive);
         $reason = !$agent ? 'Written by human editors; no extra review step is required.'
-            : ($sensitive ? 'Agent-written health or safety content must be approved by a human editor before publication.'
+            : ($sensitive ? "Agent-written $kind content must be approved by a human editor before publication."
                 : ($required ? 'Agent-written content must be approved by a human editor before publication.' : 'Not required by the current review policy.'));
         return ['required' => $required, 'health_content' => $sensitive, 'policy' => $policy, 'reason' => $reason];
     }

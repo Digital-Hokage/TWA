@@ -1,7 +1,7 @@
 {
   "$comment": "journal-kit core contract. Single source of truth for layout presets, block definitions, roles, publishing rules and limits. The PHP core, the React core and the published JSON Schema all read this file. Changing it is a kit release: see README.md#versioning.",
   "kit": "journal-kit",
-  "kit_version": "1.0.0",
+  "kit_version": "1.1.0",
   "api_version": "v1",
   "schema_versions": [
     "1.0"
@@ -34,6 +34,11 @@
   ],
   "limits": {
     "max_body_bytes": 524288,
+    "max_image_bytes": 5242880,
+    "image_pixels": {
+      "min": 16,
+      "max": 8000
+    },
     "max_blocks": 150,
     "max_topics": 4,
     "max_authors": 5,
@@ -145,7 +150,8 @@
       "Images are a site-relative path under one of the site's media paths, or an https URL on an approved host (both listed by GET /capabilities).",
       "SVG and other active formats are never accepted.",
       "Alt text is required unless the image is marked decorative.",
-      "Site-relative images must exist on the server before a revision can be published (422 media_missing)."
+      "Site-relative images must exist on the server before a revision can be published (422 media_missing).",
+      "A site may keep an image library (GET /capabilities → media.upload). Uploads are JPEG, PNG, WebP or GIF, judged by their bytes; the same image sent twice is one item; an image that a post's latest or live revision uses cannot be deleted (409 media_in_use)."
     ]
   },
   "blocks": {
@@ -262,7 +268,8 @@
       "posts.read",
       "posts.create",
       "posts.update",
-      "posts.preview"
+      "posts.preview",
+      "media.read"
     ],
     "editor": [
       "capabilities",
@@ -271,7 +278,10 @@
       "posts.update",
       "posts.preview",
       "posts.review",
-      "posts.feature"
+      "posts.feature",
+      "media.read",
+      "media.write",
+      "media.delete"
     ],
     "publisher": [
       "capabilities",
@@ -282,7 +292,10 @@
       "posts.review",
       "posts.feature",
       "posts.publish",
-      "posts.unpublish"
+      "posts.unpublish",
+      "media.read",
+      "media.write",
+      "media.delete"
     ]
   },
   "review_policies": {
@@ -323,6 +336,7 @@
     "stale_revision": 409,
     "slug_taken": 409,
     "review_required": 409,
+    "media_in_use": 409,
     "gone": 410,
     "payload_too_large": 413,
     "unsupported_media_type": 415,

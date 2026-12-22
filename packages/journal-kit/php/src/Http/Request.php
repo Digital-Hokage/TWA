@@ -19,13 +19,19 @@ final class Request
     /** @var (callable(int):string)|null */
     private $bodyReader;
     private bool $https;
+    /** @var array<string,string> fields of a multipart/form-data body */
+    private array $form;
+    /** @var array<string,array{path:string,name:string,size:int,error:int}> its files */
+    private array $files;
 
     /**
      * @param array<string,mixed> $query
      * @param array<string,string> $headers
      * @param (callable(int):string)|null $bodyReader reads at most N+1 bytes of the body on first use
+     * @param array<string,string> $form fields of a multipart/form-data body
+     * @param array<string,array{path:string,name:string,size:int,error:int}> $files its files
      */
-    public function __construct(string $method, string $path, array $query = [], array $headers = [], ?string $body = null, bool $https = false, ?callable $bodyReader = null)
+    public function __construct(string $method, string $path, array $query = [], array $headers = [], ?string $body = null, bool $https = false, ?callable $bodyReader = null, array $form = [], array $files = [])
     {
         $this->method = strtoupper($method);
         $this->path = $path === '' ? '/' : $path;
@@ -37,6 +43,8 @@ final class Request
         $this->body = $body;
         $this->bodyReader = $bodyReader;
         $this->https = $https;
+        $this->form = $form;
+        $this->files = $files;
     }
 
     public static function fromGlobals(): self
@@ -66,11 +74,37 @@ final class Request
             $in = fopen('php://input', 'rb');
             return $in ? (string)stream_get_contents($in, $max + 1) : '';
         };
-        $req = new self((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'), $path, $_GET, $headers, null, $https, $reader);
+        $req = new self((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'), $path, $_GET, $headers, null, $https, $reader, array_filter($_POST, 'is_string'), self::uploads());
         if (!$https && strtolower((string)$req->header('X-Forwarded-Proto')) === 'https') {
             $req->https = true;
         }
         return $req;
+    }
+
+    /** @return array<string,array{path:string,name:string,size:int,error:int}> single files only, each really uploaded */
+    private static function uploads(): array
+    {
+        $out = [];
+        foreach ($_FILES as $field => $f) {
+            if (!is_string($f['tmp_name'] ?? null)) {
+                continue;
+            }
+            $ok = $f['error'] !== UPLOAD_ERR_OK || is_uploaded_file($f['tmp_name']);
+            $out[(string)$field] = ['path' => $f['tmp_name'], 'name' => (string)$f['name'], 'size' => (int)$f['size'], 'error' => $ok ? (int)$f['error'] : UPLOAD_ERR_PARTIAL];
+        }
+        return $out;
+    }
+
+    /** One field of a multipart/form-data body. */
+    public function form(string $name): ?string
+    {
+        return $this->form[$name] ?? null;
+    }
+
+    /** @return array{path:string,name:string,size:int,error:int}|null one file of a multipart/form-data body */
+    public function file(string $name): ?array
+    {
+        return $this->files[$name] ?? null;
     }
 
     public function method(): string

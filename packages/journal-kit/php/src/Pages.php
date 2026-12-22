@@ -198,7 +198,7 @@ final class Pages
         if (!preg_match('/^[a-z0-9]+(?:-[a-z0-9]+)*$/', $slug) || strlen($slug) > 80) {
             return $this->notFound();
         }
-        if (substr($req->path(), -1) !== '/') {
+        if ((substr($req->path(), -1) === '/') !== (substr($this->site->articlePath($slug), -1) === '/')) {
             return new Response(301, '', ['Location' => $this->site->articlePath($slug)]);
         }
         try {
@@ -248,9 +248,8 @@ final class Pages
 
     private function sitemap(): Response
     {
-        $base = $this->site->baseUrl();
         $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
-        $xml .= '<url><loc>' . self::h($base . $this->site->journalPath() . '/') . '</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>' . "\n";
+        $xml .= '<url><loc>' . self::h($this->site->journalUrl()) . '</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>' . "\n";
         foreach ($this->reader->list() as $p) {
             $xml .= '<url><loc>' . self::h($p['url']) . '</loc><lastmod>' . self::h(substr((string)($p['updated_at'] ?? $p['published_at']), 0, 10)) . '</lastmod><priority>0.6</priority></url>' . "\n";
         }

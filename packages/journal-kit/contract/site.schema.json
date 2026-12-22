@@ -26,7 +26,8 @@
         "journal": { "$ref": "#/$defs/path", "description": "Public journal section, e.g. /blog. Articles live at {journal}/{slug}/, previews at {journal}/preview/, the sitemap at {journal}/sitemap.xml." },
         "desk": { "$ref": "#/$defs/path", "description": "Editorial desk page." },
         "api": { "$ref": "#/$defs/path", "description": "Versioned connector base, e.g. /api/v1." },
-        "schema": { "$ref": "#/$defs/path", "description": "Where the site-bound article schema is published." }
+        "schema": { "$ref": "#/$defs/path", "description": "Where the site-bound article schema is published." },
+        "trailing_slash": { "type": "boolean", "description": "Default true. false when the site's addresses end without a slash: articles are then {journal}/{slug} and previews {journal}/preview." }
       }
     },
     "data_element_id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{2,63}$", "description": "id of the inert JSON <script> the server injects into article pages. Default: journal-kit-data." },
@@ -80,7 +81,17 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "default_policy": { "enum": ["all_agent", "agent_health"], "description": "Used unless the runtime configuration overrides it." }
+        "default_policy": { "enum": ["all_agent", "agent_health"], "description": "Used unless the runtime configuration overrides it." },
+        "sensitive": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "What sensitive content (health_content, sensitive topics) means on this site, in the words editing tools show.",
+          "properties": {
+            "badge": { "type": "string", "maxLength": 40, "description": "Short label on a topic, e.g. tax / compliance." },
+            "ask": { "type": "string", "maxLength": 160, "description": "The checkbox an editor ticks." },
+            "help": { "type": "string", "maxLength": 200 }
+          }
+        }
       }
     },
     "media": {

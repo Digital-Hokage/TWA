@@ -4,7 +4,7 @@ A reusable journal (blog) module for small organisations. It covers articles in 
 
 | | |
 |---|---|
-| Kit version | **1.0.0** (`contract/contract.json` → `kit_version`) |
+| Kit version | **1.1.0** (`contract/contract.json` → `kit_version`) |
 | Article schema | **1.0** (`schema_version`) |
 | Connector API | **v1** (`api_version`) |
 | Requirements | PHP 8.0+ (json, mbstring) for the server core. React 18+ for the components. Node 18.17+ for the build tools. |
@@ -39,6 +39,7 @@ php/                    server core (namespace JournalKit\, no Composer, no depe
   autoload.php
   src/Kit.php           entry point: wires a Site to the site's Store, Media and Credentials
   src/{Store,Media,Credentials}.php   the three adapter interfaces a site implements
+  src/MediaLibrary.php  optional: a Media adapter that also takes image uploads
 src/                    React core (TypeScript, client components) and styles.css
 tools/kit.mjs           bindSchema, bindOpenApi, checkSite, installPhp, writePublicContract
 tools/install.mjs       CLI: install the PHP core + bound contract into a static export
@@ -172,6 +173,7 @@ Reuse the JSON Schema and the API contract, and write a thin adapter. See **[doc
 - human review of agent-written revisions, publish, revise and unpublish
 - slug redirects, validation and site scoping
 - sensitive topics and the error envelope
+- image uploads, on sites that take them
 
 Every case reads its paths, branding and categories from the `site.json` you pass. Expected statuses come from `contract.json → errors`.
 

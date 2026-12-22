@@ -118,6 +118,11 @@ JavaScript, CSS, `style` fields, embeds and unknown fields are rejected.
   `https://` on a host TWA has allowed. Formats: jpg, png, webp, avif or gif (no SVG).
   `alt` text is required unless `decorative: true`. When publishing, the server checks
   that every site image exists.
+- **Uploads:** editor and publisher tokens can upload with `POST /api/v1/media` (multipart
+  field `image`, optional `alt`): JPEG, PNG, WebP or GIF up to 5 MB, or less if the
+  server's PHP limits are lower (`media.upload.max_bytes` in the capabilities). Files are
+  kept in `/journal-media/` on the server; the FTP deploy leaves them alone. Agent tokens
+  can list images (`GET /api/v1/media`) but not upload.
 - **Layouts:** `story` (community story), `guide` (awareness guide) and `event`
   (event journal, requires `event.start_date`). Each has defaults that a post can
   override:

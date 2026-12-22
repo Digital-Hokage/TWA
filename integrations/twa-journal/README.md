@@ -9,7 +9,7 @@ The TWA Journal (`/blog`) is the first site built on [journal-kit](../../package
 | `theme.css` | Maps TWA's design variables (`app/globals.css`) onto the kit's `--jr-*` tokens. |
 | `php/bootstrap.php` | `twa_journal_kit()`: builds the kit from `site.json`, TWA's runtime settings (`twa-private/site.php`) and the adapters below. |
 | `php/TwaSqliteStore.php` | Database adapter on TWA's SQLite file (`posts`, `revisions`, `reviews`, `slug_redirects`, `audit_log`). |
-| `php/TwaMedia.php` | Media adapter: images under the site's folders, or on approved https hosts. |
+| `php/TwaMedia.php` | Media adapter: images under the site's folders, or on approved https hosts. Uploads (journal-kit 1.1) are kept in `/journal-media/` and listed in the `journal_media` table. |
 | `php/TwaCredentials.php` | Credentials adapter. Reads **only** `twa-private/journal.php` (token digests and the preview secret), never the donation settings. |
 
 How it is wired:
