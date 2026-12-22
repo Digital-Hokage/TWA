@@ -22,6 +22,7 @@ import { test as nodeTest } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { randomBytes } from 'node:crypto'
+import { deflateSync } from 'node:zlib'
 
 const contract = JSON.parse(readFileSync(new URL('../contract/contract.json', import.meta.url), 'utf8'))
 
@@ -30,12 +31,35 @@ const h = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 const re = (s) => new RegExp(String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
 const enc = encodeURIComponent
 
+/** A small PNG of one random colour: every call is a different image. */
+function png(size = 32) {
+  const crc = (buf) => {
+    let c = ~0
+    for (const b of buf) { c ^= b; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1 }
+    return ~c >>> 0
+  }
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), data])
+    const out = Buffer.alloc(body.length + 8)
+    out.writeUInt32BE(data.length, 0)
+    body.copy(out, 4)
+    out.writeUInt32BE(crc(body), body.length + 4)
+    return out
+  }
+  const head = Buffer.alloc(13)
+  head.writeUInt32BE(size, 0)
+  head.writeUInt32BE(size, 4)
+  head.set([8, 2, 0, 0, 0], 8)
+  const line = Buffer.concat([Buffer.from([0]), ...Array(size).fill(randomBytes(3))])
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', deflateSync(Buffer.concat(Array(size).fill(line)))), chunk('IEND', Buffer.alloc(0))])
+}
+
 export function registerConformance({ site, server, examples, approvedHost, pages = true, skip = false, test = nodeTest, label }) {
   const name = label ?? site.site_id
   const t = (title, fn) => test(`[conformance:${name}] ${title}`, { skip }, fn)
   const api = site.paths.api.replace(/\/$/, '')
   const journal = site.paths.journal.replace(/\/$/, '')
-  const articlePath = (slug) => `${journal}/${slug}/`
+  const articlePath = (slug) => `${journal}/${slug}${site.paths.trailing_slash === false ? '' : '/'}`
   const { story: STORY, guide: GUIDE, event: EVENT } = examples
   const SID = enc(STORY.external_post_id)
   const run = randomBytes(3).toString('hex')
@@ -95,6 +119,87 @@ export function registerConformance({ site, server, examples, approvedHost, page
     assert.ok(!d.caller.permissions.includes('posts.publish') && !d.caller.permissions.includes('posts.review'), 'agents are draft-only')
   })
 
+  /* ── Image library (optional: capabilities → media.upload) ── */
+
+  const upload = async (token, bytes, { name = 'photo.png', type = 'image/png', ...fields } = {}) => {
+    const form = new FormData()
+    const headers = { Accept: 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+    for (const [k, v] of Object.entries(fields)) form.set(k, v)
+    if (bytes) form.set('image', new Blob([bytes], { type }), name)
+    const res = await fetch(server().base + api + '/media', { method: 'POST', headers, body: form })
+    const text = await res.text()
+    let json = null
+    try { json = JSON.parse(text) } catch { /* not JSON */ }
+    return { status: res.status, json, text, headers: res.headers }
+  }
+  const library = async () => (await call('GET', '/capabilities', { token: T().editor })).json.data.media.upload
+
+  t('a site without an image library says so, and only then', async () => {
+    if (await library()) return
+    expectError(await call('GET', '/media', { token: T().editor }), 'not_found')
+    expectError(await upload(T().editor, png()), 'not_found')
+  })
+
+  t('an uploaded image is served by the site, stored once, and an article can use it', async () => {
+    const lib = await library()
+    if (!lib) return
+    assert.ok(lib.max_bytes > 0 && lib.types.includes('image/png'))
+    const bytes = png()
+    const a = await upload(T().editor, bytes, { alt: 'A plain colour', site_id: site.site_id })
+    assert.equal(a.status, 201, a.text)
+    const m = a.json.data.media
+    assert.equal(a.json.data.duplicate, false)
+    assert.ok(site.media.site_paths.some((p) => m.path.startsWith(p)), m.path)
+    assert.deepEqual([m.width, m.height, m.bytes, m.mime, m.alt], [32, 32, bytes.length, 'image/png', 'A plain colour'])
+    const served = await fetch(server().base + m.path)
+    assert.equal(served.status, 200)
+    assert.deepEqual(Buffer.from(await served.arrayBuffer()), bytes)
+    const again = await upload(T().publisher, bytes, { name: 'other-name.png' })
+    assert.equal(again.status, 200)
+    assert.equal(again.json.data.duplicate, true)
+    assert.equal(again.json.data.media.id, m.id)
+
+    const draft = human('library-image', { hero: { image: { src: m.path, alt: 'A plain colour' } } })
+    assert.equal((await call('POST', '/posts', { token: T().editor, body: draft })).status, 201)
+    const listed = (await call('GET', '/media', { token: T().agent })).json.data.media.filter((x) => x.id === m.id)
+    assert.equal(listed.length, 1)
+    assert.deepEqual(listed[0].used_by, { [draft.external_post_id]: draft.title })
+    const inUse = await call('DELETE', `/media/${m.id}`, { token: T().editor })
+    expectError(inUse, 'media_in_use')
+    assert.deepEqual(inUse.json.error.posts, [draft.external_post_id])
+    assert.equal((await call('POST', `/posts/${vid('library-image')}/publish`, { token: T().publisher, body: { revision: 1 } })).status, 200)
+    // Free in the draft, but still on the live page.
+    assert.equal((await call('PUT', `/posts/${vid('library-image')}`, { token: T().editor, body: { ...human('library-image', {}), base_revision: 1 } })).status, 200)
+    expectError(await call('DELETE', `/media/${m.id}`, { token: T().editor }), 'media_in_use')
+    assert.equal((await call('POST', `/posts/${vid('library-image')}/publish`, { token: T().publisher, body: { revision: 2 } })).status, 200)
+    assert.equal((await call('PUT', `/media/${m.id}`, { token: T().editor, body: { alt: 'Another text', site_id: site.site_id } })).json.data.media.alt, 'Another text')
+    assert.equal((await call('DELETE', `/media/${m.id}`, { token: T().editor })).status, 200)
+    assert.notEqual((await fetch(server().base + m.path)).status, 200)
+    expectError(await call('DELETE', `/media/${m.id}`, { token: T().editor }), 'not_found')
+  })
+
+  t('the library takes images only, by their bytes, from people of this site', async () => {
+    const lib = await library()
+    if (!lib) return
+    const count = async () => (await call('GET', '/media', { token: T().editor })).json.data.media.length
+    const before = await count()
+    expectError(await upload(null, png()), 'unauthorized')
+    expectError(await upload(T().agent, png()), 'forbidden')
+    expectError(await upload(T().editor, png(), { site_id: 'another-site' }), 'site_mismatch')
+    expectError(await upload(T().editor, null), 'validation_failed')
+    expectError(await upload(T().editor, Buffer.from('<?php echo 1;')), 'validation_failed')
+    expectError(await upload(T().editor, Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"/>'), { name: 'a.svg', type: 'image/svg+xml' }), 'validation_failed')
+    expectError(await upload(T().editor, png(8)), 'validation_failed')
+    expectError(await call('POST', '/media', { token: T().editor, body: { image: 'x' } }), 'unsupported_media_type')
+    expectError(await call('PUT', '/media/unknown', { token: T().editor, body: { alt: 'x' } }), 'not_found')
+    assert.equal(await count(), before)
+    // A script behind an image header is stored as an image, under a name of the site's own.
+    const poly = await upload(T().editor, Buffer.concat([png(), Buffer.from('<?php echo 7*6;')]), { name: '../../x.php' })
+    assert.equal(poly.status, 201, poly.text)
+    assert.match(poly.json.data.media.path, /\/[a-f0-9]+\.png$/)
+    assert.equal((await call('DELETE', `/media/${poly.json.data.media.id}`, { token: T().publisher })).status, 200)
+  })
+
   /* ── Drafts: create, retry, stale writes ── */
 
   t('agent creates a draft; an identical retry returns the same post', async () => {
@@ -147,7 +252,7 @@ export function registerConformance({ site, server, examples, approvedHost, page
     const p = await call('POST', `/posts/${SID}/preview`, { token: T().agent, body: {} })
     assert.equal(p.status, 200, p.text)
     const url = new URL(p.json.data.url)
-    assert.equal(url.pathname, `${journal}/preview/`)
+    assert.equal(url.pathname, articlePath('preview'))
     const token = url.searchParams.get('token')
     assert.ok(token && token.length > 20)
     const viaApi = await call('GET', `/public/preview?token=${enc(token)}`)

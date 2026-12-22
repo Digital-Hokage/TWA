@@ -6,7 +6,7 @@
  * Builds the kit from TWA's own pieces:
  *   site.json            branding, categories, navigation paths, copy, media folders (committed)
  *   TwaSqliteStore       database adapter (TWA's SQLite file from twa-private/site.php)
- *   TwaMedia             media adapter (the static site's image folders + approved hosts)
+ *   TwaMedia             media adapter (the static site's image folders, approved hosts, uploads in /journal-media/)
  *   TwaCredentials       connector tokens + preview secret (twa-private/journal.php only)
  * The kit itself (api/vendor/journal-kit/) contains nothing TWA-specific and is never edited here.
  */
@@ -38,6 +38,6 @@ function twa_journal_kit(): \JournalKit\Kit
         throw new ApiError(503, 'not_configured', 'twa-private/site.php and the journal site configuration name different sites.');
     }
     $extraHosts = is_array($journal['media_hosts'] ?? null) ? $journal['media_hosts'] : [];
-    $media = new TwaMedia($site->mediaPaths(), array_merge([$site->host()], $site->mediaHosts(), $extraHosts), web_root());
+    $media = new TwaMedia($site->mediaPaths(), array_merge([$site->host()], $site->mediaHosts(), $extraHosts), web_root(), $site->id());
     return $kit = new \JournalKit\Kit($site, new TwaSqliteStore($site->id()), $media, new TwaCredentials($journal));
 }

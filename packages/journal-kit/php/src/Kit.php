@@ -13,7 +13,7 @@ use JournalKit\Validation\ArticleValidator;
  *   $kit = new JournalKit\Kit(
  *       JournalKit\Site::fromFile(__DIR__ . '/site.json', ['base_url' => …, 'shell_file' => …]),
  *       new MySiteStore(…),        // implements JournalKit\Store
- *       new MySiteMedia(…),        // implements JournalKit\Media
+ *       new MySiteMedia(…),        // implements JournalKit\Media (or MediaLibrary, to take uploads)
  *       new MySiteCredentials(…),  // implements JournalKit\Credentials
  *   );
  *   if ($kit->router()->owns($request)) { $kit->handleApi($request)->send(); }
@@ -23,7 +23,7 @@ use JournalKit\Validation\ArticleValidator;
  */
 final class Kit
 {
-    public const VERSION = '1.0.0';
+    public const VERSION = '1.1.0';
 
     private Site $site;
     private Contract $contract;
@@ -76,8 +76,14 @@ final class Kit
             $this->media,
             $this->policy(),
             new ArticleValidator($this->site, $this->contract, $this->media, $this->policy()),
-            $this->tokens()
+            $this->tokens(),
+            $this->images()
         );
+    }
+
+    private function images(): Images
+    {
+        return new Images($this->site, $this->contract, $this->store, $this->media);
     }
 
     public function reader(): Reader
@@ -87,7 +93,7 @@ final class Kit
 
     public function router(): Router
     {
-        return $this->router ??= new Router($this->site, $this->contract, new Auth($this->site, $this->credentials, $this->contract), $this->workflow(), $this->reader());
+        return $this->router ??= new Router($this->site, $this->contract, new Auth($this->site, $this->credentials, $this->contract), $this->workflow(), $this->reader(), $this->images());
     }
 
     public function pages(): Pages

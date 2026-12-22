@@ -32,7 +32,7 @@ function method_not_allowed(array $allowed): void
 
 try {
     if ($method === 'OPTIONS') {
-        header('Allow: GET, POST, PUT, OPTIONS');
+        header('Allow: GET, POST, PUT, DELETE, OPTIONS');
         http_response_code(204);
         exit;
     }
@@ -55,6 +55,7 @@ try {
                     'POST /api/v1/posts/{external_post_id}/review',
                     'POST /api/v1/posts/{external_post_id}/publish',
                     'POST /api/v1/posts/{external_post_id}/unpublish',
+                    'GET /api/v1/media', 'POST /api/v1/media', 'PUT /api/v1/media/{media_id}', 'DELETE /api/v1/media/{media_id}',
                     'GET /api/v1/public/posts', 'GET /api/v1/public/posts/{slug}', 'GET /api/v1/public/preview?token=',
                 ],
             ],
@@ -69,7 +70,7 @@ try {
 
     // ── Journal connector (journal-kit, TWA integration in lib/journal/) ──
     // Only these routes load the journal code; donation routes below never do.
-    if (preg_match('#^/v1/(?:capabilities|posts|public)(?:/|$)#', $route)) {
+    if (preg_match('#^/v1/(?:capabilities|posts|media|public)(?:/|$)#', $route)) {
         require_once __DIR__ . '/lib/journal/bootstrap.php';
         twa_journal_kit()->handleApi(\JournalKit\Http\Request::fromGlobals())->send();
         exit;

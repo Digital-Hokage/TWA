@@ -148,10 +148,10 @@ test('permissions in OpenAPI, the router and the roles agree', () => {
     }
   }
   const php = read('php/src/Router.php')
-  for (const p of [...php.matchAll(/'((?:posts\.[a-z]+)|capabilities)'/g)].map((m) => m[1])) assert.ok(used.has(p), `router permission ${p} is documented`)
+  for (const p of [...php.matchAll(/'((?:(?:posts|media)\.[a-z]+)|capabilities)'/g)].map((m) => m[1])) assert.ok(used.has(p), `router permission ${p} is documented`)
   for (const p of all) if (p !== 'posts.feature') assert.ok(used.has(p), `${p} guards an endpoint`)
   assert.match(read('php/src/Validation/ArticleValidator.php') + read('php/src/Workflow.php'), /posts\.feature/, 'posts.feature gates the featured flag')
-  assert.deepEqual(contract.roles.agent.filter((p) => /^posts\.(publish|unpublish|review)$/.test(p)), [], 'agents are draft-only')
+  assert.deepEqual(contract.roles.agent.filter((p) => /^(posts\.(publish|unpublish|review)|media\.(write|delete))$/.test(p)), [], 'agents are draft-only')
 })
 
 test('every error the PHP core raises is in the contract with the same status', () => {

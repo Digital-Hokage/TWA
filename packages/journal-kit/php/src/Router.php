@@ -17,14 +17,16 @@ final class Router
     private Auth $auth;
     private Workflow $workflow;
     private Reader $reader;
+    private Images $images;
 
-    public function __construct(Site $site, Contract $contract, Auth $auth, Workflow $workflow, Reader $reader)
+    public function __construct(Site $site, Contract $contract, Auth $auth, Workflow $workflow, Reader $reader, Images $images)
     {
         $this->site = $site;
         $this->contract = $contract;
         $this->auth = $auth;
         $this->workflow = $workflow;
         $this->reader = $reader;
+        $this->images = $images;
     }
 
     /** @return list<string> the endpoints, for API index pages */
@@ -40,6 +42,8 @@ final class Router
             "POST $a/posts/{external_post_id}/review",
             "POST $a/posts/{external_post_id}/publish",
             "POST $a/posts/{external_post_id}/unpublish",
+            "GET $a/media", "POST $a/media",
+            "PUT $a/media/{media_id}", "DELETE $a/media/{media_id}",
             "GET $a/public/posts", "GET $a/public/posts/{slug}", "GET $a/public/preview?token=",
         ];
     }
@@ -59,7 +63,7 @@ final class Router
     public function owns(Request $request): bool
     {
         $r = $this->route($request->path());
-        return $r !== null && (bool)preg_match('#^/(?:capabilities|posts(?:/.*)?|public/(?:posts(?:/.*)?|preview))$#', $r);
+        return $r !== null && (bool)preg_match('#^/(?:capabilities|posts(?:/.*)?|media(?:/.*)?|public/(?:posts(?:/.*)?|preview))$#', $r);
     }
 
     /** @param list<string> $allowed */
@@ -86,7 +90,7 @@ final class Router
             throw new ApiError(404, 'not_found', 'No such endpoint.');
         }
         if ($method === 'OPTIONS') {
-            return new Response(204, '', ['Allow' => 'GET, POST, PUT, OPTIONS']);
+            return new Response(204, '', ['Allow' => 'GET, POST, PUT, DELETE, OPTIONS']);
         }
 
         if ($route === '/capabilities') {
@@ -143,6 +147,32 @@ final class Router
                 default:
                     return Response::ok($this->workflow->unpublish($actor, $ext, $body));
             }
+        }
+
+        if ($route === '/media') {
+            if ($method === 'GET') {
+                $this->auth->require($req, 'media.read');
+                return Response::ok(['media' => $this->images->list()]);
+            }
+            if ($method === 'POST') {
+                $actor = $this->auth->require($req, 'media.write');
+                if ($req->file('image') === null && strpos(strtolower((string)$req->header('Content-Type')), 'multipart/form-data') !== 0) {
+                    throw new ApiError(415, 'unsupported_media_type', 'Send the image as multipart/form-data, in the field "image".');
+                }
+                $r = $this->images->add($actor, $req->file('image'), (string)$req->form('alt'), $req->form('site_id'));
+                return Response::ok($r, $r['duplicate'] ? 200 : 201);
+            }
+            throw self::allow(['GET', 'POST']);
+        }
+
+        if (preg_match('#^/media/([A-Za-z0-9._-]{1,80})$#', $route, $m)) {
+            if ($method === 'PUT') {
+                return Response::ok($this->images->describeImage($this->auth->require($req, 'media.write'), $m[1], $req->json($max)));
+            }
+            if ($method === 'DELETE') {
+                return Response::ok($this->images->remove($this->auth->require($req, 'media.delete'), $m[1], $req->json($max, true)));
+            }
+            throw self::allow(['PUT', 'DELETE']);
         }
 
         if ($route === '/public/posts') {

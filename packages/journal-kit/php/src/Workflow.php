@@ -18,8 +18,9 @@ final class Workflow
     private Policy $policy;
     private ArticleValidator $articles;
     private PreviewTokens $tokens;
+    private Images $images;
 
-    public function __construct(Site $site, Contract $contract, Store $store, Media $media, Policy $policy, ArticleValidator $articles, PreviewTokens $tokens)
+    public function __construct(Site $site, Contract $contract, Store $store, Media $media, Policy $policy, ArticleValidator $articles, PreviewTokens $tokens, Images $images)
     {
         $this->site = $site;
         $this->contract = $contract;
@@ -28,6 +29,7 @@ final class Workflow
         $this->policy = $policy;
         $this->articles = $articles;
         $this->tokens = $tokens;
+        $this->images = $images;
     }
 
     /** @return array<string,mixed> */
@@ -477,7 +479,7 @@ final class Workflow
             'site_name' => $site->name(),
             'journal_name' => $site->journalName(),
             'site_url' => $site->baseUrl(),
-            'journal_url' => $site->baseUrl() . $site->journalPath() . '/',
+            'journal_url' => $site->journalUrl(),
             'schema_versions' => $c->schemaVersions(),
             'schema_url' => $schema ? $site->absoluteUrl($schema) : null,
             'caller' => ['actor' => $actor['actor_id'], 'role' => $actor['role'], 'permissions' => $actor['permissions']],
@@ -492,8 +494,9 @@ final class Workflow
             'languages' => $site->languages(),
             'reserved_slugs' => $c->reservedSlugs(),
             'inline_formatting' => $c->inlineFormatting(),
-            'media' => $this->media->describe() + ['extensions' => $c->mediaExtensions()],
+            'media' => $this->media->describe() + ['extensions' => $c->mediaExtensions()] + Util::withoutNulls(['upload' => $this->images->describe()]),
             'review_policy' => $site->reviewPolicy(),
+            'sensitive' => (object)$site->sensitiveCopy(),
             'limits' => [
                 'max_body_bytes' => $c->limit('max_body_bytes'),
                 'max_blocks' => $c->limit('max_blocks'),

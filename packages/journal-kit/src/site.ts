@@ -26,7 +26,7 @@ export interface SiteConfig {
   journal_name: string
   origin: string
   internal_hosts?: string[]
-  paths: { journal: string; desk?: string; api: string; schema?: string }
+  paths: { journal: string; desk?: string; api: string; schema?: string; trailing_slash?: boolean }
   data_element_id?: string
   storage_prefix?: string
   token_header?: string
@@ -35,7 +35,7 @@ export interface SiteConfig {
   languages: { code: string; label?: string; og_locale?: string }[]
   topics: SiteTopic[]
   layouts?: Partial<Record<Layout, { label: string }>>
-  review?: { default_policy?: 'all_agent' | 'agent_health' }
+  review?: { default_policy?: 'all_agent' | 'agent_health'; sensitive?: { badge?: string; ask?: string; help?: string } }
   media: { site_paths: string[]; approved_hosts?: string[] }
   seo: { site_name?: string; title_suffix: string; default_image?: string; default_image_alt?: string; publisher?: { type?: string; name: string; logo?: string } }
   copy?: Partial<Record<CopyKey, string>>
@@ -110,7 +110,7 @@ export function resolveSite(config: SiteConfig): ResolvedSite {
     },
     topicLabel: (id) => topics.get(id) ?? id,
     layoutLabel: (layout) => config.layouts?.[layout]?.label ?? contract.layouts[layout]?.label ?? layout,
-    articlePath: (slug) => `${journalPath}/${encodeURIComponent(slug)}/`,
+    articlePath: (slug) => `${journalPath}/${encodeURIComponent(slug)}${config.paths.trailing_slash === false ? '' : '/'}`,
     isExternal: (href) => {
       const m = /^https?:\/\/([^/:?#]+)/i.exec(href)
       return Boolean(m && !hosts.has(m[1].toLowerCase()))

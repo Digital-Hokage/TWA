@@ -227,6 +227,15 @@ final class Site
         return in_array($p, $this->contract->reviewPolicies(), true) ? $p : $this->contract->defaultReviewPolicy();
     }
 
+    /**
+     * What "sensitive" (health_content) means on this site, in the words an editor's screen uses:
+     * site.json → review.sensitive. @return array<string,string>
+     */
+    public function sensitiveCopy(): array
+    {
+        return array_map('strval', (array)($this->c['review']['sensitive'] ?? []));
+    }
+
     public function previewTtl(): int
     {
         $lim = $this->contract->limit('preview_ttl_seconds');
@@ -255,10 +264,21 @@ final class Site
         return strpos($pathOrUrl, '/') === 0 ? $this->baseUrl() . $pathOrUrl : $pathOrUrl;
     }
 
+    /** '/' or, on a site whose addresses have no trailing slash (paths.trailing_slash: false), ''. */
+    private function end(): string
+    {
+        return ($this->c['paths']['trailing_slash'] ?? true) ? '/' : '';
+    }
+
+    public function journalUrl(): string
+    {
+        return $this->baseUrl() . $this->journalPath() . $this->end();
+    }
+
     /** Path of an article, e.g. /blog/my-slug/ */
     public function articlePath(string $slug): string
     {
-        return $this->journalPath() . '/' . rawurlencode($slug) . '/';
+        return $this->journalPath() . '/' . rawurlencode($slug) . $this->end();
     }
 
     public function publicUrl(string $slug): string
@@ -268,6 +288,6 @@ final class Site
 
     public function previewUrl(string $token): string
     {
-        return $this->baseUrl() . $this->journalPath() . '/preview/?token=' . $token;
+        return $this->baseUrl() . $this->journalPath() . '/preview' . $this->end() . '?token=' . $token;
     }
 }

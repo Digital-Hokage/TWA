@@ -70,6 +70,11 @@ These come from `contract.json → workflow.rules`, `roles`, `review_policies`, 
 - **Media:**
   - Remote images must be on an approved https host (`422`).
   - At publish time, site-relative images must exist → `422 media_missing` with `missing: [paths]`.
+- **Image library** (optional; `media.upload` in the capabilities, otherwise `/media` answers `404`):
+  - Judge a file by its bytes: JPEG, PNG, WebP or GIF only, within `limits.max_image_bytes` and `limits.image_pixels`. Choose the stored name yourself.
+  - The same bytes sent twice are one item (`200`, `duplicate: true`).
+  - An image that a post's latest or live revision uses cannot be deleted → `409 media_in_use` with `posts`.
+  - Serve the folder without executing anything in it.
 - **Featured:** only callers with `posts.feature` may set `featured`. For anyone else, drop it and add a warning at `$.featured`.
 - **Provenance:**
   - A revision is agent-written when an agent credential sent it, or when `submitted_by.agent` is set.

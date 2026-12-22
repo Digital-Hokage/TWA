@@ -2,7 +2,7 @@
 /**
  * TWA Journal — database adapter: journal-kit's Store on TWA's SQLite database.
  * Uses the posts / revisions / reviews / slug_redirects / audit_log tables that
- * api/lib/core.php creates (TWA_DB_SCHEMA 1), scoped to this site_id.
+ * api/lib/core.php creates (TWA_DB_SCHEMA 1 and later), scoped to this site_id.
  */
 declare(strict_types=1);
 
