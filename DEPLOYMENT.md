@@ -175,6 +175,16 @@ audit log and donation records. The SQLite file uses WAL mode, so copy
 - **Lost admin access:** add a `bootstrap_admins` entry for a new email (step 2 above), or run
   `accounts-cli.php reset <email>` over SSH.
 
+### If PHP is down
+`/api/health.php` loads no site code and answers `ok` whenever PHP runs on the host.
+- **Health check fails** (for example LiteSpeed's "503 The server is temporarily busy"): the hosting
+  account's PHP is at fault, and redeploying or rolling back the site will not help. In DirectAdmin,
+  re-select the domain's PHP version and look at the error log and resource usage; otherwise ask the
+  host to check `lsphp` for the account. The deploy's FTP login cannot restart PHP.
+- **Health check says `ok` but `/api/v1` fails:** the problem is in the site's code or `twa-private/`.
+
+Static pages keep working either way; Donate falls back to bank transfer and the pledge form.
+
 ### Docs
 - Journal connector for agents: `docs/journal-connector/README.md` (API), `docs/journal-connector/agents.md` (drafting guide)
 - BillBase Blog Portal pairing: `docs/journal-connector/billbase-portal.md`
