@@ -84,6 +84,13 @@ t('journal tokens have no access to payments, and payment tokens none to the jou
   assert.equal((await req('GET', '/api/v1/posts', { token: T.staff })).status, 401)
 })
 
+t('the PHP health check answers without loading any site code', async () => {
+  const r = await fetch(BASE + '/api/health.php')
+  assert.equal(r.status, 200)
+  assert.equal(await r.text(), 'ok\n')
+  assert.doesNotMatch(readFileSync(new URL('../public/api/health.php', import.meta.url), 'utf8'), /\b(?:require|include)(?:_once)?\b/)
+})
+
 t('the article shell, the kit core and the integration are never served directly', async () => {
   assert.equal((await req('GET', '/blog/__shell/')).status, 403)
   for (const p of ['/api/vendor/journal-kit/php/src/Kit.php', '/api/vendor/journal-kit/contract/contract.json', '/api/lib/journal/bootstrap.php', '/api/lib/journal/site.json']) {
