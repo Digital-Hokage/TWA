@@ -1,14 +1,16 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '../lib/seo'
 import Image from 'next/image'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
 import CTABand from '../components/CTABand'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Our Story',
   description:
     'Two decades of thalassemia care at VHS Hospital, Chennai — told in the words of Dr. Revathi Raj, Honorary President, TWA.',
-}
+  path: '/our-story',
+})
 
 const CAPTION: React.CSSProperties = {
   marginTop: '0.6rem',
@@ -97,15 +99,16 @@ export default function OurStoryPage() {
           }}
         >
           <div className="container-narrow">
-            <span
+            <h1
               style={{
+                fontFamily: 'var(--font-sans)',
                 fontSize: '0.75rem', fontWeight: 700, letterSpacing: '0.1em',
-                textTransform: 'uppercase', color: 'var(--color-primary)',
-                display: 'block', marginBottom: '1.5rem',
+                textTransform: 'uppercase', color: 'var(--color-primary-dark)',
+                display: 'block', marginBottom: '1.5rem', lineHeight: 1.4,
               }}
             >
               Our Story
-            </span>
+            </h1>
             <blockquote
               style={{
                 margin: '0 auto',
@@ -198,7 +201,7 @@ export default function OurStoryPage() {
 
             <div style={{ marginTop: '2rem' }}>
               <StoryImage
-                src="/images/story/awareness-camp-schools.jpg"
+                src="/images/story/awareness-camp-schools-1000.webp"
                 alt="TWA volunteers conducting thalassemia carrier screening at a school in Tamil Nadu — students receiving finger prick blood tests"
                 caption="Thalassemia awareness and carrier screening camps in schools across Tamil Nadu."
               />
@@ -322,7 +325,7 @@ export default function OurStoryPage() {
               <p style={{ color: 'rgba(255,255,255,0.75)', fontWeight: 600, fontSize: '0.95rem', margin: 0 }}>
                 Our awareness film will be published here shortly.
               </p>
-              <p style={{ color: 'rgba(255,255,255,0.45)', fontSize: '0.82rem', margin: 0 }}>
+              <p style={{ color: 'rgba(255,255,255,0.75)', fontSize: '0.82rem', margin: 0 }}>
                 Produced by TWA Chennai — check back shortly.
               </p>
             </div>
@@ -334,7 +337,7 @@ export default function OurStoryPage() {
           <div className="container" style={{ padding: 0 }}>
             <div className="section-header">
               <h2 style={{ color: '#fff' }}>Partners Who Make This Possible</h2>
-              <p style={{ marginTop: '0.5rem', color: 'rgba(255,255,255,0.7)' }}>Over two decades, these organisations have stood with us.</p>
+              <p style={{ marginTop: '0.5rem', color: 'rgba(255,255,255,0.85)' }}>Over two decades, these organisations have stood with us.</p>
             </div>
             <div className="grid grid-2">
               {PARTNERS.map((p) => (
@@ -395,7 +398,7 @@ export default function OurStoryPage() {
                   )}
                   <div>
                     <h3 style={{ fontFamily: 'var(--font-sans)', fontSize: '0.95rem', fontWeight: 500, color: '#fff', marginBottom: '0.4rem' }}>{p.name}</h3>
-                    <p style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.7)', lineHeight: 1.6 }}>{p.desc}</p>
+                    <p style={{ fontSize: '0.8rem', color: 'rgba(255,255,255,0.88)', lineHeight: 1.6 }}>{p.desc}</p>
                   </div>
                 </article>
               ))}

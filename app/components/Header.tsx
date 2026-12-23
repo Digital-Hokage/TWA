@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { NAV } from '../lib/constants'
+import { NAV, ORG } from '../lib/constants'
 import Icon from './Icon'
 import Logo from './Logo'
 
@@ -27,6 +27,17 @@ export default function Header() {
   }, [])
 
   useEffect(() => { setOpen(false) }, [pathname])
+  // Escape closes the menu and returns focus to its button.
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setOpen(false)
+      document.querySelector<HTMLButtonElement>('.mobile-toggle')?.focus()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open])
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : ''
     return () => { document.body.style.overflow = '' }
@@ -46,9 +57,9 @@ export default function Header() {
         transition: 'box-shadow .25s ease',
       }}
     >
-      <div className="container flex-between" style={{ minHeight: 64, padding: '0 1.5rem' }}>
+      <div className="container flex-between header-bar" style={{ minHeight: 64, padding: '0 1.5rem', gap: '0.5rem' }}>
         {/* Logo */}
-        <Link href="/" aria-label="Thalassemia Welfare Association Chennai — Home" style={{ textDecoration: 'none', flexShrink: 0 }}>
+        <Link href="/" aria-label={`${ORG.name}, Chennai — home`} style={{ textDecoration: 'none', flexShrink: 0 }}>
           <Logo />
         </Link>
 
@@ -97,6 +108,7 @@ export default function Header() {
           style={{
             background: 'transparent', border: 0, cursor: 'pointer',
             padding: '0.5rem', color: 'var(--color-ink)',
+            minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center',
             display: 'none',
           }}
         >
@@ -160,6 +172,10 @@ export default function Header() {
         }
         @media (min-width: 1181px) {
           :global(.mobile-nav) { display: none !important; }
+        }
+        /* 360px phones: the full name, logo and a 44px menu button must fit side by side. */
+        @media (max-width: 400px) {
+          .header-bar { padding: 0 0.75rem !important; }
         }
         :global(.nav-link:hover) {
           color: var(--color-primary) !important;

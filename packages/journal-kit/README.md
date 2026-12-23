@@ -39,6 +39,8 @@ php/                    server core (namespace JournalKit\, no Composer, no depe
   autoload.php
   src/Kit.php           entry point: wires a Site to the site's Store, Media and Credentials
   src/{Store,Media,Credentials}.php   the three adapter interfaces a site implements
+  src/{StaffStore,CredentialDirectory,MediaLibrary}.php   optional adapters for Blog Admin features
+clients/php/JournalClient.php   reference client for a central console or agent runner
 src/                    React core (TypeScript, client components) and styles.css
 tools/kit.mjs           bindSchema, bindOpenApi, checkSite, installPhp, writePublicContract
 tools/install.mjs       CLI: install the PHP core + bound contract into a static export
@@ -161,6 +163,8 @@ Reuse the JSON Schema and the API contract, and write a thin adapter. See **[doc
 - `contract/openapi.json` (bound with `bindOpenApi`) defines the endpoints.
 - `contract/contract.json` defines the rules the schema cannot express.
 - Prove an implementation with `conformance/suite.mjs`.
+
+To call a journal from a central console (for example a portal that manages several sites), `clients/php/JournalClient.php` is a dependency-free client. It checks that a credential belongs to the expected site, reports connection status, and retries only the calls that are safe to repeat.
 
 ## Conformance
 

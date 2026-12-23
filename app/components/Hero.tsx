@@ -29,7 +29,7 @@ export default function Hero() {
               alignSelf: 'flex-start',
               display: 'inline-flex', alignItems: 'center',
               fontSize: '0.75rem', fontWeight: 600, letterSpacing: '0.08em',
-              textTransform: 'uppercase', color: 'var(--color-primary)',
+              textTransform: 'uppercase', color: 'var(--color-primary-dark)',
               background: 'var(--color-primary-soft)',
               borderRadius: 'var(--radius-full)',
               padding: '0.35rem 0.85rem',

@@ -18,6 +18,10 @@ final class Workflow
     private Policy $policy;
     private ArticleValidator $articles;
     private PreviewTokens $tokens;
+    /** @var (callable():array<string,string>)|null actor id → display name */
+    private $namesProvider = null;
+    /** @var array<string,string>|null */
+    private ?array $names = null;
 
     public function __construct(Site $site, Contract $contract, Store $store, Media $media, Policy $policy, ArticleValidator $articles, PreviewTokens $tokens)
     {
@@ -28,6 +32,22 @@ final class Workflow
         $this->policy = $policy;
         $this->articles = $articles;
         $this->tokens = $tokens;
+    }
+
+    /** @param callable():array<string,string> $provider actor id → display name, for status views */
+    public function setNames(callable $provider): void
+    {
+        $this->namesProvider = $provider;
+        $this->names = null;
+    }
+
+    private function nameOf(?string $actorId): ?string
+    {
+        if ($actorId === null || $this->namesProvider === null) {
+            return null;
+        }
+        $this->names ??= ($this->namesProvider)();
+        return $this->names[$actorId] ?? null;
     }
 
     /** @return array<string,mixed> */
@@ -124,9 +144,10 @@ final class Workflow
                 ] : null,
             ],
             'publish_blockers' => $blockers,
-            'revisions' => $this->store->listRevisions($ext),
-            'reviews' => $this->store->listReviews($ext),
+            'revisions' => array_map(fn($r) => $r + ['actor_name' => $this->nameOf($r['actor_id'] ?? null)], $this->store->listRevisions($ext)),
+            'reviews' => array_map(fn($r) => $r + ['actor_name' => $this->nameOf($r['actor_id'] ?? null)], $this->store->listReviews($ext)),
             'created_by' => $post['created_by'],
+            'created_by_name' => $this->nameOf((string)$post['created_by']),
             'created_at' => $post['created_at'],
             'updated_at' => $post['updated_at'],
             'first_published_at' => $post['first_published_at'],
@@ -260,6 +281,7 @@ final class Workflow
                 throw new ApiError(409, 'stale_revision', "Revision $base is out of date. The latest is revision $latest. Fetch it, re-apply your changes and retry with base_revision $latest.", [
                     'current_revision' => $latest,
                     'current_revision_by' => $cur['actor_id'] ?? null,
+                    'current_revision_by_name' => $this->nameOf($cur['actor_id'] ?? null),
                     'current_revision_at' => $cur['created_at'] ?? null,
                 ]);
             }
@@ -465,7 +487,7 @@ final class Workflow
      * @param array<string,mixed> $actor
      * @return array<string,mixed>
      */
-    public function capabilities(array $actor): array
+    public function capabilities(array $actor, array $features = []): array
     {
         $c = $this->contract;
         $site = $this->site;
@@ -480,7 +502,9 @@ final class Workflow
             'journal_url' => $site->baseUrl() . $site->journalPath() . '/',
             'schema_versions' => $c->schemaVersions(),
             'schema_url' => $schema ? $site->absoluteUrl($schema) : null,
-            'caller' => ['actor' => $actor['actor_id'], 'role' => $actor['role'], 'permissions' => $actor['permissions']],
+            'caller' => ['actor' => $actor['actor_id'], 'name' => $actor['label'] ?? $actor['actor_id'], 'role' => $actor['role'], 'via' => $actor['via'] ?? 'token', 'permissions' => $actor['permissions']],
+            'accounts' => !empty($features['accounts']),
+            'uploads' => !empty($features['uploads']) ? ['max_bytes' => $c->raw()['uploads']['max_bytes'] ?? null, 'extensions' => $c->raw()['uploads']['extensions'] ?? []] : false,
             'layouts' => array_map(fn($l) => ['id' => $l, 'label' => $site->layoutLabel($l)] + array_intersect_key($c->layout($l), array_flip(['palette', 'hero_with_image', 'hero_without_image', 'always_sensitive', 'requires'])), $c->layouts()),
             'palettes' => $c->palettes(),
             'hero_styles' => $c->heroStyles(),

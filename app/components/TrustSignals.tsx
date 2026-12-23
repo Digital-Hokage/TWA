@@ -6,9 +6,9 @@ const SIGNALS: Signal[] = [
   { title: 'Registered non-profit', icon: 'building',
     desc: 'Society registered under the Tamil Nadu Societies Registration Act. Governance documents available on request.' },
   { title: '80G & 12A certified', icon: 'award',
-    desc: 'Donations are eligible for tax deduction under Section 80G. Registration certificates held; numbers available on request.' },
+    desc: 'Registered under Sections 12A and 80G of the Income Tax Act. Registration numbers are listed on our Transparency page.' },
   { title: 'Annual audited accounts', icon: 'file-text',
-    desc: 'Independent statutory audit every financial year. Reports available on the Transparency page or on request.' },
+    desc: 'Independent statutory audit every financial year. Reports are emailed on request; see the Transparency page.' },
   { title: 'Patient-first governance', icon: 'users',
     desc: 'Board includes parents of patients, treating physicians and independent professionals. No staff member sits on the board.' },
 ]

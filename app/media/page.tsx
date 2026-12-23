@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '../lib/seo'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
 import CTABand from '../components/CTABand'
@@ -9,11 +10,12 @@ import { CONTACT } from '../lib/constants'
 // Static site: the full press archive is maintained here in code (the admin
 // /media manager was server-side and is disabled on static hosting — see _disabled/).
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Media Coverage',
   description:
-    'Press coverage of the Thalassemia Welfare Association Chennai — spanning The Hindu, Times of India, New Indian Express, Adyar Times and more, from 2010 to 2026.',
-}
+    'Press coverage of the Thalassaemia Welfare Association Chennai — spanning The Hindu, Times of India, New Indian Express, Adyar Times and more, from 2010 to 2026.',
+  path: '/media',
+})
 
 type Article = {
   publication: string

@@ -17,14 +17,20 @@ final class Router
     private Auth $auth;
     private Workflow $workflow;
     private Reader $reader;
+    private ?AdminApi $admin;
+    /** @var array<string,mixed> */
+    private array $features;
 
-    public function __construct(Site $site, Contract $contract, Auth $auth, Workflow $workflow, Reader $reader)
+    /** @param array<string,mixed> $features advertised in capabilities (accounts, uploads) */
+    public function __construct(Site $site, Contract $contract, Auth $auth, Workflow $workflow, Reader $reader, ?AdminApi $admin = null, array $features = [])
     {
         $this->site = $site;
         $this->contract = $contract;
         $this->auth = $auth;
         $this->workflow = $workflow;
         $this->reader = $reader;
+        $this->admin = $admin;
+        $this->features = $features;
     }
 
     /** @return list<string> the endpoints, for API index pages */
@@ -41,6 +47,9 @@ final class Router
             "POST $a/posts/{external_post_id}/publish",
             "POST $a/posts/{external_post_id}/unpublish",
             "GET $a/public/posts", "GET $a/public/posts/{slug}", "GET $a/public/preview?token=",
+            "POST $a/session", "GET $a/session", "DELETE $a/session", "POST $a/session/password",
+            "GET $a/users", "POST $a/users", "PUT $a/users/{id}", "POST $a/users/{id}/reset-password",
+            "GET $a/audit", "GET $a/connections", "GET $a/media", "POST $a/media",
         ];
     }
 
@@ -59,7 +68,7 @@ final class Router
     public function owns(Request $request): bool
     {
         $r = $this->route($request->path());
-        return $r !== null && (bool)preg_match('#^/(?:capabilities|posts(?:/.*)?|public/(?:posts(?:/.*)?|preview))$#', $r);
+        return $r !== null && ((bool)preg_match('#^/(?:capabilities|posts(?:/.*)?|public/(?:posts(?:/.*)?|preview))$#', $r) || AdminApi::owns($r));
     }
 
     /** @param list<string> $allowed */
@@ -86,12 +95,19 @@ final class Router
             throw new ApiError(404, 'not_found', 'No such endpoint.');
         }
         if ($method === 'OPTIONS') {
-            return new Response(204, '', ['Allow' => 'GET, POST, PUT, OPTIONS']);
+            return new Response(204, '', ['Allow' => 'GET, POST, PUT, DELETE, OPTIONS']);
+        }
+
+        if (AdminApi::owns($route)) {
+            if ($this->admin === null) {
+                throw new ApiError(503, 'not_configured', 'Blog Admin endpoints are not enabled on this site.');
+            }
+            return $this->admin->dispatch($route, $req);
         }
 
         if ($route === '/capabilities') {
             if ($method !== 'GET') throw self::allow(['GET']);
-            return Response::ok($this->workflow->capabilities($this->auth->require($req, 'capabilities')));
+            return Response::ok($this->workflow->capabilities($this->auth->require($req, 'capabilities'), $this->features));
         }
 
         if ($route === '/posts') {

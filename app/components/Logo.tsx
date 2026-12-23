@@ -5,10 +5,10 @@ export default function Logo() {
     <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
 
       <Image
-        src="/images/logo.jpeg"
-        alt="Thalassaemia Welfare Association logo"
+        src="/images/logo-96.webp"
+        alt="" /* the name is written beside it */
         width={44}
-        height={44}
+        height={42}
         priority
         style={{
           borderRadius: 8,
@@ -19,6 +19,7 @@ export default function Logo() {
 
       <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15 }}>
         <span
+          className="logo-name"
           style={{
             fontFamily: 'var(--font-serif)',
             fontWeight: 600,

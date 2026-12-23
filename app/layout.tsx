@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     template: `%s · ${ORG.shortName}`,
   },
   description:
-    'Thalassemia Welfare Association, Chennai supports thalassemia patients across Tamil Nadu with safe blood, free medicines, transit assistance and lifelong care. Registered non-profit · 80G tax exempt.',
+    'Thalassaemia Welfare Association, Chennai supports thalassemia patients across Tamil Nadu with safe blood, free medicines, transit assistance and lifelong care. Registered non-profit (12A and 80G).',
   keywords: [
     'thalassemia', 'thalassemia welfare association', 'TWA Chennai',
     'blood transfusion', 'thalassemia patients India', 'donate India', '80G donation',
@@ -96,12 +96,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       addressLocality: ORG.city,
       addressRegion: ORG.state,
       postalCode: CONTACT.pincode,
-      addressCountry: ORG.country,
+      addressCountry: 'IN',
     },
     contactPoint: [{
       '@type': 'ContactPoint',
       contactType: 'customer service',
-      telephone: CONTACT.phonePrimary,
+      telephone: `+91-${CONTACT.phonePrimary.replace(/^0/, '')}`,
       email: CONTACT.email,
       areaServed: 'IN',
       availableLanguage: ['English', 'Tamil'],

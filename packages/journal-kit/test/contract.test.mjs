@@ -12,7 +12,7 @@ import Ajv2020 from 'ajv/dist/2020.js'
 import addFormats from 'ajv-formats'
 import { KIT_ROOT, contract, articleSchema, siteSchema, openapi, satisfies, bindSchema, bindOpenApi, checkSite } from '../tools/kit.mjs'
 
-const read = (p) => readFileSync(join(KIT_ROOT, p), 'utf8')
+const read = (p) => readFileSync(join(KIT_ROOT, p), 'utf8').replace(/\r\n/g, '\n') // checkouts may use CRLF
 const json = (p) => JSON.parse(read(p))
 const pkg = json('package.json')
 const keys = (o) => Object.keys(o).sort()

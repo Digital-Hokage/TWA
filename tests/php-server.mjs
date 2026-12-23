@@ -27,9 +27,17 @@ export const sha = (t) => crypto.createHash('sha256').update(t).digest('hex')
 
 const phpConfig = (obj) => `<?php\nreturn json_decode(<<<'JSON'\n${JSON.stringify(obj, null, 2)}\nJSON, true);\n`
 
-export async function startPhpServer({ port }) {
+/** Create a staff account with the deployable CLI; returns the one-time password it prints. */
+function addStaff(priv, email, name, role) {
+  const r = spawnSync(PHP, [join(OUT, 'api/lib/journal/accounts-cli.php'), 'add', email, name, role], { encoding: 'utf8', env: { ...process.env, TWA_PRIVATE_DIR: priv } })
+  const m = /One-time password[^\n]*\n\s*(\S+)/.exec(r.stdout)
+  if (r.status !== 0 || !m) throw new Error(`accounts-cli add failed: ${r.stdout}${r.stderr}`)
+  return m[1]
+}
+
+export async function startPhpServer({ port, journal = {} }) {
   const base = `http://127.0.0.1:${port}`
-  const tokens = { agent: tok('agent'), agent2: tok('agent'), editor: tok('editor'), publisher: tok('publisher'), staff: tok('staff') }
+  const tokens = { agent: tok('agent'), agent2: tok('agent'), editor: tok('editor'), publisher: tok('publisher'), portal: tok('publisher'), staff: tok('staff') }
   const bankSecret = crypto.randomBytes(32).toString('hex')
   const priv = mkdtempSync(join(tmpdir(), 'twa-private-'))
   writeFileSync(join(priv, 'site.php'), phpConfig({ site_id: 'twa-chennai', base_url: base, db_path: join(priv, 'twa.sqlite').replace(/\\/g, '/'), require_https: false, environment: 'test' }))
@@ -39,11 +47,14 @@ export async function startPhpServer({ port }) {
       { actor: 'agent:dots', role: 'agent', sha256: sha(tokens.agent2) },
       { actor: 'editor:test-editor', role: 'editor', sha256: sha(tokens.editor) },
       { actor: 'publisher:test', role: 'publisher', sha256: sha(tokens.publisher) },
+      // The BillBase Blog Portal as a site-scoped publisher (simulated by the tests).
+      { actor: 'portal:billbase-test', role: 'publisher', label: 'BillBase Blog Portal (test)', sha256: sha(tokens.portal), site_id: 'twa-chennai' },
     ],
     preview_secret: crypto.randomBytes(32).toString('hex'),
     preview_ttl_seconds: 600,
     review_policy: 'all_agent',
     media_hosts: ['images.example.org'],
+    ...journal, // per-suite additions, e.g. accounts.bootstrap_admins
   }))
   writeFileSync(join(priv, 'donations.php'), phpConfig({
     upi: { vpa: VPA, payee_name: 'THALASSEMIA WELFARE ASSOCIATION', include_reference: true, note_prefix: 'TWA Chennai donation', extra_params: {} },
@@ -73,7 +84,7 @@ export async function startPhpServer({ port }) {
     rmSync(priv, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 })
   }
   for (let i = 0; i < 50; i++) {
-    try { if ((await fetch(`${base}/api/v1`)).ok) return { base, tokens, bankSecret, close } } catch { /* starting */ }
+    try { if ((await fetch(`${base}/api/v1`)).ok) return { base, tokens, bankSecret, close, addStaff: (email, name, role = 'editor') => addStaff(priv, email, name, role) } } catch { /* starting */ }
     await new Promise((r) => setTimeout(r, 100))
   }
   close()

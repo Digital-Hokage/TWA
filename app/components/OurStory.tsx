@@ -64,7 +64,7 @@ export default function OurStory() {
                       width: 28, height: 28,
                       borderRadius: '50%',
                       background: 'var(--color-primary-soft)',
-                      color: 'var(--color-primary)',
+                      color: 'var(--color-primary-dark)',
                       display: 'flex', alignItems: 'center', justifyContent: 'center',
                       fontWeight: 600, fontSize: '0.75rem',
                       marginTop: '0.1rem',

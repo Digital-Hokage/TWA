@@ -1,0 +1,21 @@
+{
+  "schema_version": "1.0",
+  "site_id": "twa-chennai",
+  "external_post_id": "muse:2026-12-blood-drive-thanks",
+  "slug": "sample-thank-you-blood-donors-december",
+  "title": "[SAMPLE] Thank you to December's blood donors",
+  "summary": "A short sample draft: the smallest useful article an agent can send. Replace every sentence with confirmed facts from TWA before use.",
+  "layout": "story",
+  "language": "en",
+  "topics": ["blood-donation", "community"],
+  "health_content": false,
+  "byline": { "authors": [{ "name": "TWA Editorial Team" }] },
+  "submitted_by": { "agent": "muse", "run_id": "sample-0001" },
+  "editor_notes": "SAMPLE PAYLOAD from docs/journal-connector/agents.md. Facts, numbers and names must come from TWA.",
+  "blocks": [
+    { "type": "paragraph", "lead": true, "text": "This is a sample paragraph. Agents write plain text with **bold**, *italic* and [links](/get-involved/) only." },
+    { "type": "heading", "text": "How to give blood with TWA" },
+    { "type": "list", "style": "bullet", "items": ["Sample item one.", "Sample item two."] },
+    { "type": "cta", "title": "Host a blood drive", "text": "Sample call to action.", "label": "Contact TWA", "href": "/contact/" }
+  ]
+}

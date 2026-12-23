@@ -12,8 +12,9 @@
     "lint": "next lint",
     "export": "next build",
     "serve": "npx serve out",
-    "test": "node --test --test-concurrency=1 tests/schema.test.mjs packages/journal-kit/test/contract.test.mjs tests/api.test.mjs tests/ui.test.mjs tests/e2e-php.test.mjs tests/portability.test.mjs",
+    "test": "node --test --test-concurrency=1 tests/schema.test.mjs packages/journal-kit/test/contract.test.mjs tests/api.test.mjs tests/admin.test.mjs tests/client.test.mjs tests/ui.test.mjs tests/e2e-php.test.mjs tests/portability.test.mjs",
     "test:schema": "node --test tests/schema.test.mjs",
+    "test:admin": "node --test tests/admin.test.mjs tests/client.test.mjs",
     "test:api": "node --test tests/api.test.mjs",
     "test:ui": "node --test --test-concurrency=1 tests/ui.test.mjs",
     "mock": "node tests/mock-server.mjs 8094",
@@ -21,7 +22,9 @@
     "postbuild": "node scripts/journal-build.mjs",
     "test:kit": "node --test packages/journal-kit/test/contract.test.mjs",
     "test:portability": "node --test --test-concurrency=1 tests/portability.test.mjs",
-    "build:sample": "node examples/sample-site/build.mjs"
+    "build:sample": "node examples/sample-site/build.mjs",
+    "local": "node scripts/local-server.mjs",
+    "audit": "node scripts/site-audit.mjs"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

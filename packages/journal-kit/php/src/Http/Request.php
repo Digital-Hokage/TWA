@@ -19,14 +19,16 @@ final class Request
     /** @var (callable(int):string)|null */
     private $bodyReader;
     private bool $https;
+    private string $ip;
 
     /**
      * @param array<string,mixed> $query
      * @param array<string,string> $headers
      * @param (callable(int):string)|null $bodyReader reads at most N+1 bytes of the body on first use
      */
-    public function __construct(string $method, string $path, array $query = [], array $headers = [], ?string $body = null, bool $https = false, ?callable $bodyReader = null)
+    public function __construct(string $method, string $path, array $query = [], array $headers = [], ?string $body = null, bool $https = false, ?callable $bodyReader = null, string $ip = '')
     {
+        $this->ip = $ip;
         $this->method = strtoupper($method);
         $this->path = $path === '' ? '/' : $path;
         $this->query = $query;
@@ -66,7 +68,7 @@ final class Request
             $in = fopen('php://input', 'rb');
             return $in ? (string)stream_get_contents($in, $max + 1) : '';
         };
-        $req = new self((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'), $path, $_GET, $headers, null, $https, $reader);
+        $req = new self((string)($_SERVER['REQUEST_METHOD'] ?? 'GET'), $path, $_GET, $headers, null, $https, $reader, (string)($_SERVER['REMOTE_ADDR'] ?? ''));
         if (!$https && strtolower((string)$req->header('X-Forwarded-Proto')) === 'https') {
             $req->https = true;
         }
@@ -106,6 +108,12 @@ final class Request
     public function isHttps(): bool
     {
         return $this->https;
+    }
+
+    /** The connecting address (REMOTE_ADDR). Proxy headers are not trusted. */
+    public function clientIp(): string
+    {
+        return $this->ip;
     }
 
     /** Bearer token from Authorization, or from the site's fallback header for hosts that strip it. */

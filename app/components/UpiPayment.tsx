@@ -35,6 +35,14 @@ type Platform = 'android' | 'ios' | 'mobile' | 'desktop'
 
 const STORAGE_KEY = 'twa-upi-intent'
 
+/** The UPI link must pay the configured recipient exactly the confirmed amount, in INR. */
+export function upiLinkMatches(uri: string, vpa: string, paise: number): boolean {
+  if (!uri.startsWith('upi://pay?')) return false
+  const q = new URLSearchParams(uri.slice('upi://pay?'.length))
+  const am = Math.floor(paise / 100) + '.' + String(paise % 100).padStart(2, '0')
+  return q.get('pa') === vpa && q.get('am') === am && q.get('cu') === 'INR' && q.getAll('pa').length === 1 && q.getAll('am').length === 1
+}
+
 export const formatINR = (paise: number) =>
   new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: paise % 100 ? 2 : 0 }).format(paise / 100)
 
@@ -82,21 +90,30 @@ export default function UpiPayment({
   const [claim, setClaim] = useState<{ state: 'idle' | 'sending' | 'done' | 'error'; message?: string }>({ state: 'idle' })
   const panelRef = useRef<HTMLDivElement>(null)
   const appTimer = useRef<number | null>(null)
+  const restored = useRef(false)
 
+  useEffect(() => { setPlatform(detectPlatform()) }, [])
+
+  // Restore a recent intent if the browser reloaded the page while the donor was in a UPI app,
+  // but only one that still pays the recipient configured now.
   useEffect(() => {
-    setPlatform(detectPlatform())
-    // Restore a recent intent if the browser reloaded the page while the donor was in a UPI app.
+    if (restored.current || config === null) return
+    restored.current = true
     try {
       const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? 'null') as (Intent & { saved_at: number }) | null
-      if (saved && Date.now() - saved.saved_at < 2 * 60 * 60 * 1000) {
+      if (!saved) return
+      const fresh = Date.now() - saved.saved_at < 2 * 60 * 60 * 1000
+      if (config !== 'unavailable' && fresh && saved.payee?.vpa === config.payee.vpa && upiLinkMatches(saved.upi_uri, config.payee.vpa, saved.amount_paise)) {
         setIntent(saved)
         onIntent?.({ reference: saved.reference, amount_paise: saved.amount_paise })
+      } else {
+        sessionStorage.removeItem(STORAGE_KEY)
       }
     } catch {
       /* storage unavailable */
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [config])
 
   // Any change of amount invalidates the confirmed QR: the donor must confirm again.
   useEffect(() => {
@@ -141,6 +158,7 @@ export default function UpiPayment({
   const tooLow = amountPaise < config.min_paise
   const tooHigh = amountPaise > config.max_paise
   const mobile = platform !== 'desktop'
+  const payeeVpa = config.payee.vpa
 
   async function confirm() {
     if (busy) return
@@ -159,7 +177,7 @@ export default function UpiPayment({
       }
       const it = json.data as Intent
       // Defensive: the QR and the button must show exactly the amount the donor confirmed.
-      if (it.amount_paise !== amountPaise || !it.upi_uri.startsWith('upi://pay?')) {
+      if (it.amount_paise !== amountPaise || it.payee?.vpa !== payeeVpa || !upiLinkMatches(it.upi_uri, payeeVpa, amountPaise)) {
         setError('The payment details did not match your amount. Please try again.')
         return
       }

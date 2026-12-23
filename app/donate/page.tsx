@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '../lib/seo'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
 import DonateForm from '../components/DonateForm'
@@ -8,10 +9,12 @@ import CostBreakdown from '../components/CostBreakdown'
 import TrustSignals from '../components/TrustSignals'
 import PageHero from '../components/PageHero'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Donate',
-  description: 'Donate to support thalassemia patients in Tamil Nadu. ₹8,500 funds one patient for a full month. Eligible for tax deduction under Section 80G.',
-}
+  description:
+    'Donate to support thalassemia patients in Tamil Nadu. ₹8,500 funds one patient for a full month. Registered under Section 80G.',
+  path: '/donate',
+})
 
 export default function DonatePage() {
   return (

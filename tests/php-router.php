@@ -49,6 +49,12 @@ if (strpos($fsPath, '..') !== false || strpos($fsPath, "\0") !== false) {
     return true;
 }
 $file = $root . $fsPath;
+// Apache/LiteSpeed never serve .htaccess/.htpasswd; the uploads folder's .htaccess serves only images.
+if (preg_match('#/\.ht#i', $fsPath) || (strpos($fsPath, '/journal-media/uploads/') === 0 && !preg_match('#\.(?:jpe?g|png|webp)$#i', $fsPath))) {
+    http_response_code(403);
+    echo 'Forbidden';
+    return true;
+}
 if (is_file($file)) {
     return false;
 }

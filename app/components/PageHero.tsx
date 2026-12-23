@@ -7,9 +7,9 @@ type PageHeroProps = {
 
 export default function PageHero({ eyebrow, eyebrowVariant = 'primary', title, lead }: PageHeroProps) {
   const eyebrowColor =
-    eyebrowVariant === 'accent' ? 'var(--color-accent)'
+    eyebrowVariant === 'accent' ? 'var(--color-accent-dark)'
     : eyebrowVariant === 'muted' ? 'var(--color-text-subtle)'
-    : 'var(--color-primary)'
+    : 'var(--color-primary-dark)' // small uppercase text: the darker shades keep 4.5:1
 
   return (
     <section

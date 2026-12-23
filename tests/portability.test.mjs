@@ -313,6 +313,7 @@ test('sample pages show the sample\'s branding and categories, never TWA\'s', { 
   {
     const { page, errors, close } = await open('/notes-desk/')
     assert.equal(await page.$eval('.jr-desk h1', (e) => e.textContent), 'Workshop Notes desk')
+    await page.waitForSelector('#desk-token') // no staff accounts in the sample: token form only
     await page.type('#desk-token', live.tokens.editor)
     await Promise.all([page.waitForSelector('ul.jr-desk-list button'), page.click('form button[type="submit"]')])
     const meta = await page.$$eval('.jr-desk-meta', (ms) => ms.map((m) => m.textContent).join(' '))

@@ -17,7 +17,7 @@ declare(strict_types=1);
 if (!defined('TWA_API')) { http_response_code(404); exit; }
 
 const TWA_API_VERSION = 'v1';
-const TWA_DB_SCHEMA = 1;
+const TWA_DB_SCHEMA = 2;
 
 final class ApiError extends Exception
 {
@@ -464,6 +464,67 @@ CREATE TABLE IF NOT EXISTS rate_limits (
   window_start INTEGER NOT NULL,
   hits         INTEGER NOT NULL
 );
+SQL);
+        }
+        if ($version < 2) {
+            // Blog Admin: staff accounts, sessions, sign-in throttling, connection activity, uploads.
+            $pdo->exec(<<<SQL
+CREATE TABLE IF NOT EXISTS staff_users (
+  site_id              TEXT    NOT NULL,
+  id                   TEXT    NOT NULL,
+  email                TEXT    NOT NULL,
+  name                 TEXT    NOT NULL,
+  role                 TEXT    NOT NULL,
+  password_hash        TEXT    NOT NULL,
+  must_change_password INTEGER NOT NULL DEFAULT 1,
+  disabled             INTEGER NOT NULL DEFAULT 0,
+  created_by           TEXT,
+  created_at           TEXT    NOT NULL,
+  updated_at           TEXT    NOT NULL,
+  last_login_at        TEXT,
+  PRIMARY KEY (site_id, id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS staff_users_email ON staff_users (site_id, email);
+
+CREATE TABLE IF NOT EXISTS staff_sessions (
+  token_hash   TEXT    PRIMARY KEY,
+  site_id      TEXT    NOT NULL,
+  user_id      TEXT    NOT NULL,
+  created_at   TEXT    NOT NULL,
+  last_seen_at TEXT    NOT NULL,
+  expires_at   INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS staff_sessions_user ON staff_sessions (site_id, user_id);
+
+CREATE TABLE IF NOT EXISTS login_failures (
+  site_id TEXT    NOT NULL,
+  key     TEXT    NOT NULL,
+  at      INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS login_failures_key ON login_failures (site_id, key, at);
+
+CREATE TABLE IF NOT EXISTS actor_activity (
+  site_id      TEXT    NOT NULL,
+  actor_id     TEXT    NOT NULL,
+  last_seen_at TEXT    NOT NULL,
+  last_route   TEXT    NOT NULL,
+  requests     INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (site_id, actor_id)
+);
+
+CREATE TABLE IF NOT EXISTS media_uploads (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  site_id       TEXT    NOT NULL,
+  src           TEXT    NOT NULL UNIQUE,
+  width         INTEGER NOT NULL,
+  height        INTEGER NOT NULL,
+  bytes         INTEGER NOT NULL,
+  original_name TEXT    NOT NULL,
+  uploaded_by   TEXT    NOT NULL,
+  uploaded_at   TEXT    NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS audit_log_subject ON audit_log (realm, subject, id);
 SQL);
         }
         $pdo->exec('PRAGMA user_version = ' . TWA_DB_SCHEMA);

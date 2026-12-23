@@ -57,6 +57,11 @@ try {
                     'POST /api/v1/posts/{external_post_id}/unpublish',
                     'GET /api/v1/public/posts', 'GET /api/v1/public/posts/{slug}', 'GET /api/v1/public/preview?token=',
                 ],
+                'admin' => [
+                    'POST /api/v1/session', 'GET /api/v1/session', 'DELETE /api/v1/session', 'POST /api/v1/session/password',
+                    'GET /api/v1/users', 'POST /api/v1/users', 'PUT /api/v1/users/{id}', 'POST /api/v1/users/{id}/reset-password',
+                    'GET /api/v1/audit', 'GET /api/v1/connections', 'GET /api/v1/media', 'POST /api/v1/media',
+                ],
             ],
             'donations' => [
                 'GET /api/v1/donations/config', 'POST /api/v1/donations/intents',
@@ -69,7 +74,9 @@ try {
 
     // ── Journal connector (journal-kit, TWA integration in lib/journal/) ──
     // Only these routes load the journal code; donation routes below never do.
-    if (preg_match('#^/v1/(?:capabilities|posts|public)(?:/|$)#', $route)) {
+    // Blog Admin accounts, activity, connections and media are journal routes too; they never touch
+    // donation settings, which keep their own separate admin tokens (twa-private/donations.php).
+    if (preg_match('#^/v1/(?:capabilities|posts|public|session|users|audit|connections|media)(?:/|$)#', $route)) {
         require_once __DIR__ . '/lib/journal/bootstrap.php';
         twa_journal_kit()->handleApi(\JournalKit\Http\Request::fromGlobals())->send();
         exit;

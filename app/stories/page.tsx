@@ -1,14 +1,17 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '../lib/seo'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
 import CTABand from '../components/CTABand'
 import PageHero from '../components/PageHero'
 import { CONTACT } from '../lib/constants'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Patient stories',
-  description: 'Stories from thalassemia patients and families supported by TWA Chennai, shared with their permission.',
-}
+  description:
+    'Stories from thalassemia patients and families supported by TWA Chennai, shared with their permission.',
+  path: '/stories',
+})
 
 export default function StoriesPage() {
   return (

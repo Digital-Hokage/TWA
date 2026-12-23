@@ -82,11 +82,20 @@ const waitText = (page, re, timeout = 8000) => page.waitForFunction((src) => new
 
 async function signIn(path, token) {
   const s = await open(path)
+  // TWA has staff accounts, so the email form comes first; connector tokens are one click away.
+  await s.page.waitForSelector('#desk-signin-form, #desk-token-form')
+  if (await s.page.$('#desk-signin-form')) {
+    const link = await s.page.waitForFunction(() => [...document.querySelectorAll('#desk-signin-form button')].find((b) => b.textContent.includes('connector token')))
+    await link.asElement().click()
+  }
+  await s.page.waitForSelector('#desk-token')
   await s.page.type('#desk-token', token)
-  await Promise.all([s.page.waitForSelector('ul.jr-desk-list'), s.page.click('form button[type="submit"]')])
+  await Promise.all([s.page.waitForSelector('ul.jr-desk-list'), s.page.click('#desk-token-form button[type="submit"]')])
   return s
 }
 async function selectPost(page, title) {
+  // The list renders before the articles arrive.
+  await page.waitForFunction((t) => [...document.querySelectorAll('ul.jr-desk-list button')].some((b) => b.textContent.includes(t)), { timeout: 8000 }, title).catch(() => null)
   const buttons = await page.$$('ul.jr-desk-list button')
   for (const b of buttons) {
     if ((await b.evaluate((x) => x.textContent)).includes(title)) {
@@ -258,4 +267,55 @@ t('Donate page on the PHP API: QR and Android button carry the stored intent; st
   assert.equal(rec.json.data.results[0].outcome, 'verified')
   const after = (await api('GET', '/donations/admin/intents?status=verified', php.tokens.staff)).json.data.intents.find((i) => i.reference === p.tr)
   assert.match(after.receipt.receipt_no, /^TWA\/UPI\/\d{4}-\d{2}\/\d{6}$/)
+})
+
+/* ── Blog Admin: staff sign-in and a conflicting save from the BillBase portal ── */
+
+/** The input a visible label points at (ids come from React's useId). */
+async function byLabel(page, text, scope = 'body') {
+  const id = await page.waitForFunction((t, s) => [...document.querySelectorAll(`${s} label`)].find((l) => l.textContent.replace(/\*/g, '').trim().startsWith(t))?.htmlFor, {}, text, scope)
+  return `[id="${await id.jsonValue()}"]`
+}
+async function pressButton(page, label, scope = 'body') {
+  const h = await page.waitForFunction((l, s) => [...document.querySelectorAll(`${s} button`)].find((b) => b.textContent.trim() === l && !b.disabled), {}, label, scope)
+  await h.asElement().click()
+}
+
+t('staff editor: email sign-in with forced password change; a newer portal save is caught, not overwritten', async () => {
+  const otp = php.addStaff('desk-editor@example.test', 'Dev Editor', 'editor')
+  const story = { ...STORY, external_post_id: 'billbase:e2e-conflict', slug: 'e2e-conflict-check', title: '[E2E] Conflict check' }
+  delete story.submitted_by
+  assert.equal((await api('POST', '/posts', php.tokens.portal, story)).status, 201)
+
+  const { page, errors, close } = await open('/journal-desk/')
+  await page.waitForSelector('#desk-signin-form')
+  await page.type(await byLabel(page, 'Email'), 'desk-editor@example.test')
+  await page.type(await byLabel(page, 'Password'), otp)
+  await pressButton(page, 'Sign in')
+  await waitText(page, /Choose your own password/)
+  await page.type(await byLabel(page, 'New password'), 'harbour pepper candle 5')
+  await page.type(await byLabel(page, 'Repeat new password'), 'harbour pepper candle 5')
+  await pressButton(page, 'Set password')
+  await page.waitForFunction(() => document.querySelector('.jr-desk h1')?.textContent === 'Blog Admin')
+  assert.match(await page.$eval('.jr-desk-head', (e) => e.textContent), /Signed in as Dev Editor \(editor\)/)
+  const nav = await page.$$eval('.jr-desk-nav-item', (b) => b.map((x) => x.textContent))
+  assert.deepEqual(nav, ['Articles', 'Media', 'Activity'], 'editors see no Team or Connections')
+
+  await selectPost(page, story.title)
+  await pressButton(page, 'Edit content', '.jr-desk-detail')
+  const dek = await byLabel(page, 'Standfirst', '.jr-editor')
+  await fill(page, dek, 'Edited in the desk while BillBase also saved.')
+  // Meanwhile the portal saves revision 2.
+  assert.equal((await api('PUT', `/posts/${story.external_post_id}`, php.tokens.portal, { ...story, dek: 'Saved from BillBase first.', base_revision: 1 })).json.data.revision, 2)
+  await pressButton(page, 'Save new revision', '.jr-editor')
+  await waitText(page, /Someone saved a newer version first\. Revision 2 by BillBase Blog Portal \(test\)/)
+  assert.equal(await page.$eval(dek, (e) => e.value), 'Edited in the desk while BillBase also saved.', 'unsaved edits are kept')
+  await page.screenshot({ path: join(SHOTS, 'desk-stale-edit.png'), fullPage: false })
+  await pressButton(page, 'Save my version as the newest', '.jr-editor')
+  await waitText(page, /Saved as revision 3/)
+  const s = (await api('GET', `/posts/${story.external_post_id}`, php.tokens.publisher)).json.data
+  assert.deepEqual(s.revisions.map((r) => r.actor_name), ['BillBase Blog Portal (test)', 'BillBase Blog Portal (test)', 'Dev Editor'])
+  assert.equal(s.status, 'draft')
+  noErrors(errors)
+  await close()
 })

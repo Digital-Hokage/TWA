@@ -1,12 +1,15 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '../lib/seo'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
 import { CONTACT } from '../lib/constants'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Terms of use',
-  description: 'Terms governing the use of the Thalassemia Welfare Association website and donation services.',
-}
+  description:
+    'Terms governing the use of the Thalassaemia Welfare Association website and donation services.',
+  path: '/terms',
+})
 
 export default function TermsPage() {
   return (
