@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '../lib/seo'
 import Image from 'next/image'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
@@ -6,10 +7,12 @@ import CTABand from '../components/CTABand'
 import Icon, { type IconName } from '../components/Icon'
 import PageHero from '../components/PageHero'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Our programmes',
-  description: 'Safe blood transfusions, free medicines, diagnostics, transit support, awareness camps and family counselling for thalassemia patients in Tamil Nadu.',
-}
+  description:
+    'Safe blood transfusions, free medicines, diagnostics, transit support, awareness camps and family counselling for thalassemia patients in Tamil Nadu.',
+  path: '/programs',
+})
 
 type Section = { id: string; eyebrow: string; title: string; icon: IconName; body: React.ReactNode }
 
@@ -80,7 +83,7 @@ const SECTIONS: Section[] = [
         <p className="mt-3">TWA has assisted over 100 chorion villous sampling (CVS) procedures through an MoU with Mediscan Systems, helping families access prenatal diagnosis and informed choices. Nine babies have been successfully delivered within our own thalassemia patient cohort.</p>
         <div style={{ position: 'relative', width: '100%', aspectRatio: '16 / 9', borderRadius: 12, overflow: 'hidden', marginTop: '1.5rem' }}>
           <Image
-            src="/images/story/awareness-camp-schools.jpg"
+            src="/images/story/awareness-camp-schools-1000.webp"
             alt="Thalassemia carrier screening camp at a school in Tamil Nadu"
             fill
             sizes="(max-width: 760px) 100vw, 720px"

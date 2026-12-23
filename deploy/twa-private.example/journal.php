@@ -11,17 +11,24 @@
  *   editor    — agent + record reviews (approve / request changes) + choose featured story
  *   publisher — editor + publish / unpublish  (separate credential, held by TWA staff)
  *
+ * Every token carries 'site_id' => 'twa-chennai': a credential issued for another site is refused here.
+ *
  * This file never contains payment settings; the Journal code cannot read donations.php.
  */
 return [
     'tokens' => [
-        ['actor' => 'agent:muse',   'role' => 'agent',     'label' => 'Muse drafting agent',   'sha256' => 'REPLACE_WITH_DIGEST'],
-        ['actor' => 'agent:dots',   'role' => 'agent',     'label' => 'dots drafting agent',   'sha256' => 'REPLACE_WITH_DIGEST'],
-        ['actor' => 'agent:claude', 'role' => 'agent',     'label' => 'Claude drafting agent', 'sha256' => 'REPLACE_WITH_DIGEST'],
-        // The central publishing portal's connector, if it submits on behalf of agents (draft-only):
-        // ['actor' => 'portal:central', 'role' => 'agent', 'label' => 'Central portal', 'sha256' => 'REPLACE_WITH_DIGEST'],
-        ['actor' => 'editor:twa-editor', 'role' => 'editor',   'label' => 'TWA editor',     'sha256' => 'REPLACE_WITH_DIGEST'],
-        ['actor' => 'publisher:twa',     'role' => 'publisher', 'label' => 'TWA publisher', 'sha256' => 'REPLACE_WITH_DIGEST'],
+        ['actor' => 'agent:muse',   'role' => 'agent', 'label' => 'Muse drafting agent',   'site_id' => 'twa-chennai', 'sha256' => 'REPLACE_WITH_DIGEST'],
+        ['actor' => 'agent:dots',   'role' => 'agent', 'label' => 'dots drafting agent',   'site_id' => 'twa-chennai', 'sha256' => 'REPLACE_WITH_DIGEST'],
+        ['actor' => 'agent:claude', 'role' => 'agent', 'label' => 'Claude drafting agent', 'site_id' => 'twa-chennai', 'sha256' => 'REPLACE_WITH_DIGEST'],
+        // BillBase Blog Portal: two credentials, so drafting never carries publish rights.
+        //   portal:billbase           — drafts and previews (agent role), used for everything by default
+        //   portal:billbase-publisher — publish/unpublish (publisher role), used only when a human
+        //                               publisher in BillBase presses Publish. See docs/journal-connector/billbase-portal.md
+        ['actor' => 'portal:billbase',           'role' => 'agent',     'label' => 'BillBase Blog Portal',             'site_id' => 'twa-chennai', 'sha256' => 'REPLACE_WITH_DIGEST'],
+        ['actor' => 'portal:billbase-publisher', 'role' => 'publisher', 'label' => 'BillBase Blog Portal (publisher)', 'site_id' => 'twa-chennai', 'sha256' => 'REPLACE_WITH_DIGEST'],
+        // Connector tokens for people are optional now that staff sign in to /journal-desk/ with accounts.
+        // ['actor' => 'editor:twa-editor', 'role' => 'editor',    'label' => 'TWA editor',    'site_id' => 'twa-chennai', 'sha256' => 'REPLACE_WITH_DIGEST'],
+        // ['actor' => 'publisher:twa',     'role' => 'publisher', 'label' => 'TWA publisher', 'site_id' => 'twa-chennai', 'sha256' => 'REPLACE_WITH_DIGEST'],
     ],
     // HMAC key for private preview links. 64 random hex chars:  node scripts/twa-secrets.mjs secret
     'preview_secret' => 'REPLACE_WITH_64_HEX_CHARS',
@@ -31,4 +38,15 @@ return [
     'review_policy' => 'all_agent',
     // Extra https hosts allowed for images (the site's own host is always allowed).
     'media_hosts' => [],
+    // Staff accounts for the Blog Admin (/journal-desk/): email + password, roles admin/publisher/editor.
+    'accounts' => [
+        // How long a sign-in lasts (900–604800 seconds). Default 12 hours.
+        'session_ttl_seconds' => 43200,
+        // The first admin, created at their first sign-in (no SSH needed). Generate an entry with
+        //   node scripts/twa-secrets.mjs admin <email> "<Full Name>"
+        // and remove it once that person has signed in. Further people are added in the Blog Admin → Team.
+        'bootstrap_admins' => [
+            // ['email' => 'someone@twachennai.org', 'name' => 'Full Name', 'password_hash' => '$2b$10$…'],
+        ],
+    ],
 ];

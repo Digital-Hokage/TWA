@@ -23,7 +23,7 @@ use JournalKit\Validation\ArticleValidator;
  */
 final class Kit
 {
-    public const VERSION = '1.0.0';
+    public const VERSION = '1.1.0';
 
     private Site $site;
     private Contract $contract;
@@ -34,9 +34,18 @@ final class Kit
     private ?Reader $reader = null;
     private ?Router $router = null;
     private ?Pages $pages = null;
+    private ?Accounts $accounts = null;
+    private ?AdminApi $admin = null;
+    /** @var array<string,mixed> */
+    private array $options;
 
-    public function __construct(Site $site, Store $store, Media $media, Credentials $credentials, ?Contract $contract = null)
+    /**
+     * @param array<string,mixed> $options site settings for optional features:
+     *   accounts => [session_ttl_seconds, bootstrap_admins] (staff accounts need a Store that also implements StaffStore)
+     */
+    public function __construct(Site $site, Store $store, Media $media, Credentials $credentials, ?Contract $contract = null, array $options = [])
     {
+        $this->options = $options;
         $this->site = $site;
         $this->store = $store;
         $this->media = $media;
@@ -85,9 +94,36 @@ final class Kit
         return $this->reader ??= new Reader($this->site, $this->contract, $this->store, $this->policy(), $this->tokens());
     }
 
+    /** Staff accounts, when the site's store implements StaffStore. */
+    public function accounts(): ?Accounts
+    {
+        if ($this->accounts === null && $this->store instanceof StaffStore) {
+            $this->accounts = new Accounts($this->site, $this->contract, $this->store, $this->store, (array)($this->options['accounts'] ?? []));
+        }
+        return $this->accounts;
+    }
+
+    public function auth(): Auth
+    {
+        return new Auth($this->site, $this->credentials, $this->contract, $this->accounts(), $this->store instanceof StaffStore ? $this->store : null);
+    }
+
+    public function admin(): AdminApi
+    {
+        return $this->admin ??= new AdminApi($this->site, $this->contract, $this->auth(), $this->store, $this->media, $this->credentials, $this->accounts());
+    }
+
     public function router(): Router
     {
-        return $this->router ??= new Router($this->site, $this->contract, new Auth($this->site, $this->credentials, $this->contract), $this->workflow(), $this->reader());
+        if ($this->router === null) {
+            $admin = $this->admin();
+            $this->workflow()->setNames(static fn() => $admin->names());
+            $this->router = new Router($this->site, $this->contract, $this->auth(), $this->workflow(), $this->reader(), $admin, [
+                'accounts' => $this->accounts() !== null,
+                'uploads' => $this->media instanceof MediaLibrary,
+            ]);
+        }
+        return $this->router;
     }
 
     public function pages(): Pages

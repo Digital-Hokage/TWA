@@ -81,3 +81,6 @@ export const TAX_BRACKETS = [
   { rate: 0.20, label: '20%' },
   { rate: 0.30, label: '30%' },
 ] as const
+
+/** A tel: link in international form (+91…) for an Indian number written as 044-22542201. */
+export const telHref = (n: string) => `tel:+91${n.replace(/\D/g, '').replace(/^0/, '')}`

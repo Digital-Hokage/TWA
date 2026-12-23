@@ -10,14 +10,16 @@ export const WEB3FORMS_KEY =
 
 export type Web3FormsResult = { success: boolean; message?: string }
 
-export async function submitForm(data: Record<string, unknown>): Promise<Web3FormsResult> {
+export async function submitForm(data: Record<string, unknown>, signal?: AbortSignal): Promise<Web3FormsResult> {
   const response = await fetch('https://api.web3forms.com/submit', {
     method: 'POST',
+    signal,
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
       access_key: WEB3FORMS_KEY,
       ...data,
     }),
   })
-  return response.json()
+  // A non-JSON answer (proxy error page, outage) counts as a failed send.
+  return response.json().catch(() => ({ success: false, message: `HTTP ${response.status}` }))
 }

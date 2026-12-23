@@ -2,13 +2,15 @@
 /**
  * TWA Journal — database adapter: journal-kit's Store on TWA's SQLite database.
  * Uses the posts / revisions / reviews / slug_redirects / audit_log tables that
- * api/lib/core.php creates (TWA_DB_SCHEMA 1), scoped to this site_id.
+ * api/lib/core.php creates (TWA_DB_SCHEMA 1), scoped to this site_id, and — as the kit's
+ * optional StaffStore — the staff_users / staff_sessions / login_failures / actor_activity
+ * tables (TWA_DB_SCHEMA 2) for Blog Admin accounts.
  */
 declare(strict_types=1);
 
 if (!defined('TWA_API')) { http_response_code(404); exit; }
 
-final class TwaSqliteStore implements \JournalKit\Store
+final class TwaSqliteStore implements \JournalKit\Store, \JournalKit\StaffStore
 {
     private const POST_COLUMNS = [
         'slug', 'status', 'latest_revision', 'published_revision', 'published_slug', 'first_published_at',
@@ -272,5 +274,169 @@ final class TwaSqliteStore implements \JournalKit\Store
     public function audit(string $actorId, string $action, string $subject, array $detail = []): void
     {
         audit('journal', $actorId, $action, $subject, $detail ?: null);
+    }
+
+    /* ── StaffStore: Blog Admin accounts (TWA_DB_SCHEMA 2) ── */
+
+    private const USER_COLUMNS = ['email', 'name', 'role', 'password_hash', 'must_change_password', 'disabled', 'updated_at', 'last_login_at'];
+
+    /** @param array<string,mixed> $r */
+    private static function user(array $r): array
+    {
+        return [
+            'id' => (string)$r['id'],
+            'email' => (string)$r['email'],
+            'name' => (string)$r['name'],
+            'role' => (string)$r['role'],
+            'password_hash' => (string)$r['password_hash'],
+            'must_change_password' => (bool)$r['must_change_password'],
+            'disabled' => (bool)$r['disabled'],
+            'created_by' => $r['created_by'],
+            'created_at' => (string)$r['created_at'],
+            'updated_at' => (string)$r['updated_at'],
+            'last_login_at' => $r['last_login_at'],
+        ];
+    }
+
+    public function findUserByEmail(string $email): ?array
+    {
+        $st = db()->prepare('SELECT * FROM staff_users WHERE site_id = ? AND email = ?');
+        $st->execute([$this->siteId, $email]);
+        $r = $st->fetch();
+        return $r ? self::user($r) : null;
+    }
+
+    public function findUser(string $id): ?array
+    {
+        $st = db()->prepare('SELECT * FROM staff_users WHERE site_id = ? AND id = ?');
+        $st->execute([$this->siteId, $id]);
+        $r = $st->fetch();
+        return $r ? self::user($r) : null;
+    }
+
+    public function listUsers(): array
+    {
+        $st = db()->prepare('SELECT * FROM staff_users WHERE site_id = ? ORDER BY created_at, id');
+        $st->execute([$this->siteId]);
+        return array_map(static fn($r) => self::user($r), $st->fetchAll());
+    }
+
+    public function insertUser(array $user): void
+    {
+        db()->prepare('INSERT INTO staff_users (site_id, id, email, name, role, password_hash, must_change_password, disabled, created_by, created_at, updated_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+            ->execute([
+                $this->siteId, $user['id'], $user['email'], $user['name'], $user['role'], $user['password_hash'],
+                $user['must_change_password'] ? 1 : 0, $user['disabled'] ? 1 : 0, $user['created_by'], $user['created_at'], $user['updated_at'], $user['last_login_at'],
+            ]);
+    }
+
+    public function updateUser(string $id, array $fields): void
+    {
+        $set = [];
+        $args = [];
+        foreach ($fields as $k => $v) {
+            if (!in_array($k, self::USER_COLUMNS, true)) {
+                throw new InvalidArgumentException("Unknown user column $k");
+            }
+            $set[] = "$k = ?";
+            $args[] = is_bool($v) ? ($v ? 1 : 0) : $v;
+        }
+        if (!$set) {
+            return;
+        }
+        $args[] = $this->siteId;
+        $args[] = $id;
+        db()->prepare('UPDATE staff_users SET ' . implode(', ', $set) . ' WHERE site_id = ? AND id = ?')->execute($args);
+    }
+
+    public function insertSession(array $session): void
+    {
+        db()->prepare('INSERT INTO staff_sessions (token_hash, site_id, user_id, created_at, last_seen_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)')
+            ->execute([$session['token_hash'], $this->siteId, $session['user_id'], $session['created_at'], $session['last_seen_at'], $session['expires_at']]);
+    }
+
+    public function findSession(string $tokenHash): ?array
+    {
+        $st = db()->prepare('SELECT * FROM staff_sessions WHERE token_hash = ? AND site_id = ?');
+        $st->execute([$tokenHash, $this->siteId]);
+        $r = $st->fetch();
+        return $r ? ['token_hash' => (string)$r['token_hash'], 'user_id' => (string)$r['user_id'], 'created_at' => (string)$r['created_at'], 'last_seen_at' => (string)$r['last_seen_at'], 'expires_at' => (int)$r['expires_at']] : null;
+    }
+
+    public function touchSession(string $tokenHash, string $at): void
+    {
+        db()->prepare('UPDATE staff_sessions SET last_seen_at = ? WHERE token_hash = ? AND site_id = ?')->execute([$at, $tokenHash, $this->siteId]);
+    }
+
+    public function deleteSession(string $tokenHash): void
+    {
+        db()->prepare('DELETE FROM staff_sessions WHERE token_hash = ? AND site_id = ?')->execute([$tokenHash, $this->siteId]);
+    }
+
+    public function deleteUserSessions(string $userId, ?string $keepHash = null): void
+    {
+        db()->prepare('DELETE FROM staff_sessions WHERE site_id = ? AND user_id = ? AND token_hash <> ?')->execute([$this->siteId, $userId, $keepHash ?? '']);
+        // Expired sessions of anyone are swept at the same time.
+        db()->prepare('DELETE FROM staff_sessions WHERE site_id = ? AND expires_at <= ?')->execute([$this->siteId, time()]);
+    }
+
+    public function countFailures(string $key, int $since): int
+    {
+        $st = db()->prepare('SELECT COUNT(*) FROM login_failures WHERE site_id = ? AND key = ? AND at > ?');
+        $st->execute([$this->siteId, $key, $since]);
+        return (int)$st->fetchColumn();
+    }
+
+    public function recordFailure(string $key, int $at): void
+    {
+        db()->prepare('INSERT INTO login_failures (site_id, key, at) VALUES (?, ?, ?)')->execute([$this->siteId, $key, $at]);
+        db()->prepare('DELETE FROM login_failures WHERE site_id = ? AND at < ?')->execute([$this->siteId, $at - 86400]);
+    }
+
+    public function clearFailures(string $key): void
+    {
+        db()->prepare('DELETE FROM login_failures WHERE site_id = ? AND key = ?')->execute([$this->siteId, $key]);
+    }
+
+    public function touchActor(string $actorId, string $at, string $route): void
+    {
+        db()->prepare('INSERT INTO actor_activity (site_id, actor_id, last_seen_at, last_route, requests) VALUES (?, ?, ?, ?, 1)
+            ON CONFLICT (site_id, actor_id) DO UPDATE SET last_seen_at = excluded.last_seen_at, last_route = excluded.last_route, requests = requests + 1')
+            ->execute([$this->siteId, $actorId, $at, substr($route, 0, 200)]);
+    }
+
+    public function actorActivity(): array
+    {
+        $st = db()->prepare('SELECT actor_id, last_seen_at, last_route, requests FROM actor_activity WHERE site_id = ?');
+        $st->execute([$this->siteId]);
+        $out = [];
+        foreach ($st->fetchAll() as $r) {
+            $out[(string)$r['actor_id']] = ['last_seen_at' => (string)$r['last_seen_at'], 'last_route' => (string)$r['last_route'], 'requests' => (int)$r['requests']];
+        }
+        return $out;
+    }
+
+    public function listAudit(?string $subject, ?string $actor, int $limit): array
+    {
+        $where = ["realm = 'journal'"];
+        $args = [];
+        if ($subject !== null && $subject !== '') {
+            $where[] = 'subject = ?';
+            $args[] = $subject;
+        }
+        if ($actor !== null && $actor !== '') {
+            $where[] = 'actor_id = ?';
+            $args[] = $actor;
+        }
+        $args[] = $limit;
+        $st = db()->prepare('SELECT at, actor_id, action, subject, detail FROM audit_log WHERE ' . implode(' AND ', $where) . ' ORDER BY id DESC LIMIT ?');
+        $st->execute($args);
+        return array_map(static fn($r) => [
+            'at' => (string)$r['at'],
+            'actor_id' => (string)$r['actor_id'],
+            'action' => (string)$r['action'],
+            'subject' => $r['subject'],
+            'detail' => $r['detail'] !== null ? json_decode((string)$r['detail'], true) : null,
+        ], $st->fetchAll());
     }
 }

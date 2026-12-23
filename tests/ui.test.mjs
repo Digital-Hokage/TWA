@@ -53,7 +53,7 @@ after(async () => {
 })
 
 /** A fresh page that records console errors and blocks anything off the mock host. */
-async function open(path, { viewport = DESKTOP, ua } = {}) {
+async function open(path, { viewport = DESKTOP, ua, intercept } = {}) {
   const ctx = await browser.createBrowserContext()
   const page = await ctx.newPage()
   if (ua) await page.setUserAgent(ua)
@@ -64,7 +64,10 @@ async function open(path, { viewport = DESKTOP, ua } = {}) {
     if (m.type() === 'error' && !/Failed to load resource|net::ERR_/.test(m.text())) errors.push(m.text())
   })
   await page.setRequestInterception(true)
-  page.on('request', (r) => (r.url().startsWith(mock.url) || r.url().startsWith('data:') ? r.continue() : r.abort()))
+  page.on('request', (r) => {
+    if (intercept && intercept(r)) return // the test answered it
+    return r.url().startsWith(mock.url) || r.url().startsWith('data:') ? r.continue() : r.abort()
+  })
   const res = await page.goto(mock.url + path, { waitUntil: 'networkidle0' })
   return { page, res, errors, close: () => ctx.close() }
 }
@@ -470,6 +473,36 @@ describe('UPI donation', () => {
     await close()
   })
 
+  t('a payment link for any other recipient or amount is refused: no QR, no app button', async () => {
+    const bad = [
+      (u) => u.replace(`pa=${VPA}`, 'pa=someone.else@okbank'),
+      (u) => u.replace('am=2500.00', 'am=25000.00'),
+      (u) => u.replace('cu=INR', 'cu=USD'),
+      (u) => u + `&pa=someone.else@okbank`,
+    ]
+    for (const tamper of bad) {
+      const intercept = (r) => {
+        if (r.method() !== 'POST' || !r.url().endsWith('/api/v1/donations/intents')) return false
+        fetch(r.url(), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: r.postData() })
+          .then(async (res) => {
+            const j = await res.json()
+            j.data.upi_uri = tamper(j.data.upi_uri)
+            r.respond({ status: 200, contentType: 'application/json', body: JSON.stringify(j) })
+          })
+          .catch(() => r.abort())
+        return true
+      }
+      const { page, close } = await open('/donate/', { viewport: PHONE, ua: UA.android, intercept })
+      await page.waitForSelector('[data-testid="upi-confirm"]')
+      await choosePreset(page, '₹2,500')
+      await page.click('[data-testid="upi-confirm"]')
+      await page.waitForFunction(() => /did not match your amount/.test(document.body.textContent))
+      assert.equal(await page.$('[data-testid="upi-app-button"]'), null)
+      assert.equal(await page.$('[data-testid="upi-qr"]'), null)
+      await close()
+    }
+  })
+
   t('when UPI is not configured the page falls back to bank transfer and the pledge form', async () => {
     mock.state.donationsEnabled = false
     try {
@@ -482,6 +515,125 @@ describe('UPI donation', () => {
     } finally {
       mock.state.donationsEnabled = true
     }
+  })
+})
+
+describe('forms', () => {
+  /** Answers Web3Forms requests with the next queued reply; records what each submission carried. */
+  function web3forms(replies) {
+    const sent = []
+    const intercept = (r) => {
+      if (!r.url().startsWith('https://api.web3forms.com/')) return false
+      if (r.method() === 'OPTIONS') { r.respond({ status: 204, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'POST' } }); return true }
+      sent.push(JSON.parse(r.postData() || '{}'))
+      const reply = replies.shift() ?? { status: 200, body: { success: true } }
+      r.respond({ status: reply.status, headers: { 'Access-Control-Allow-Origin': '*' }, contentType: reply.html ? 'text/html' : 'application/json', body: reply.html ?? JSON.stringify(reply.body) })
+      return true
+    }
+    return { sent, intercept }
+  }
+  const fillIn = async (page, sel, value) => {
+    await page.focus(sel)
+    await page.keyboard.down('Control'); await page.keyboard.press('KeyA'); await page.keyboard.up('Control')
+    await page.keyboard.press('Backspace')
+    await page.type(sel, value)
+  }
+
+  t('contact: one linked summary of what to fix, then a delivered message with feedback', async () => {
+    const mockForms = web3forms([])
+    const { page, errors, close } = await open('/contact/', { intercept: mockForms.intercept })
+    await page.click('form button[type="submit"]')
+    await page.waitForSelector('[data-testid="form-errors"]')
+    const summary = await text(page, '[data-testid="form-errors"]')
+    for (const label of ['Name', 'Email', 'Subject', 'Message']) assert.match(summary, new RegExp(label))
+    assert.equal(await page.evaluate(() => document.activeElement?.dataset.testid), 'form-errors', 'summary takes focus')
+    assert.equal(await page.$eval('#c-name', (e) => e.getAttribute('aria-invalid')), 'true')
+    await page.click('[data-testid="form-errors"] a')
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'c-name', 'links move to the field')
+    assert.equal(mockForms.sent.length, 0, 'nothing sent while invalid')
+
+    await fillIn(page, '#c-name', 'Test Visitor')
+    await fillIn(page, '#c-email', 'not-an-email')
+    await fillIn(page, '#c-subject', 'Testing the form')
+    await fillIn(page, '#c-msg', 'Hello from the automated form test.')
+    await page.click('form button[type="submit"]')
+    await page.waitForFunction(() => /email address like/.test(document.querySelector('[data-testid="form-errors"]')?.textContent ?? ''))
+    await fillIn(page, '#c-email', 'visitor@example.test')
+    await page.click('form button[type="submit"]')
+    await page.waitForSelector('[data-testid="form-sent"]')
+    assert.equal(mockForms.sent.length, 1)
+    assert.equal(mockForms.sent[0].email, 'visitor@example.test')
+    assert.equal(mockForms.sent[0].botcheck, false)
+    assert.ok(mockForms.sent[0].access_key, 'access key sent')
+    assert.equal(await page.$eval('#c-msg', (e) => e.value), '', 'form cleared after sending')
+    assert.equal(await page.$('[data-testid="form-errors"]'), null)
+    noHydrationErrors(errors)
+    await close()
+  })
+
+  t('contact: a failed send keeps the text, offers retry and an email fallback; retry delivers', async () => {
+    const mockForms = web3forms([{ status: 502, html: '<h1>Bad gateway</h1>' }])
+    const { page, close } = await open('/contact/', { intercept: mockForms.intercept })
+    await fillIn(page, '#c-name', 'Test Visitor')
+    await fillIn(page, '#c-email', 'visitor@example.test')
+    await fillIn(page, '#c-subject', 'Outage test')
+    await fillIn(page, '#c-msg', 'This should survive a failed send.')
+    await page.click('form button[type="submit"]')
+    await page.waitForSelector('[data-testid="form-send-failed"]')
+    assert.match(await text(page, '[data-testid="form-send-failed"]'), /was not sent.*still in the form/)
+    assert.equal(await page.$eval('#c-msg', (e) => e.value), 'This should survive a failed send.')
+    const mailto = await page.$eval('[data-testid="form-send-failed"] a', (a) => a.getAttribute('href'))
+    assert.match(mailto, /^mailto:office@twachennai\.org\?subject=Outage%20test&body=.*This%20should%20survive/)
+    await shot(page, 'contact-send-failed', { fullPage: false })
+    const retry = await page.waitForFunction(() => [...document.querySelectorAll('[data-testid="form-send-failed"] button')].find((b) => b.textContent === 'Try again'))
+    await retry.asElement().click()
+    await page.waitForSelector('[data-testid="form-sent"]')
+    assert.equal(mockForms.sent.length, 2)
+    assert.equal(await page.$('[data-testid="form-send-failed"]'), null)
+    await close()
+  })
+
+  t('spam trap: a filled honeypot sends nothing but looks like success', async () => {
+    const mockForms = web3forms([])
+    const { page, close } = await open('/contact/', { intercept: mockForms.intercept })
+    assert.equal(await page.$eval('[data-honeypot]', (e) => e.getAttribute('aria-hidden')), 'true')
+    assert.equal(await page.$eval('[data-honeypot] input', (e) => e.tabIndex), -1)
+    await page.type('[data-honeypot] input', 'http://spam.example')
+    await fillIn(page, '#c-name', 'Spam Bot')
+    await fillIn(page, '#c-email', 'bot@example.test')
+    await fillIn(page, '#c-subject', 'Buy now')
+    await fillIn(page, '#c-msg', 'Totally legitimate message.')
+    await page.click('form button[type="submit"]')
+    await page.waitForSelector('[data-testid="form-sent"]')
+    assert.equal(mockForms.sent.length, 0)
+    await close()
+  })
+
+  t('volunteer and pledge forms validate role, phone and PAN before sending', async () => {
+    const vol = web3forms([])
+    const v = await open('/get-involved/', { intercept: vol.intercept })
+    await v.page.click('#apply form button[type="submit"]')
+    await v.page.waitForSelector('[data-testid="form-errors"]')
+    assert.match(await text(v.page, '[data-testid="form-errors"]'), /Role you.re interested in \*: This is required/)
+    await fillIn(v.page, '#v-phone', 'call me maybe')
+    await v.page.click('#apply form button[type="submit"]')
+    await v.page.waitForFunction(() => /Use digits, spaces or hyphens/.test(document.querySelector('[data-testid="form-errors"]')?.textContent ?? ''))
+    assert.equal(vol.sent.length, 0)
+    await v.close()
+
+    const pledge = web3forms([])
+    const d = await open('/donate/', { intercept: pledge.intercept })
+    await fillIn(d.page, '#name', 'Test Donor')
+    await fillIn(d.page, '#email', 'donor@example.test')
+    await fillIn(d.page, '#pan', 'ABC123')
+    await d.page.click('form[aria-labelledby="donate-form-heading"] button[type="submit"]')
+    await d.page.waitForFunction(() => /A PAN is 10 characters/.test(document.querySelector('[data-testid="form-errors"]')?.textContent ?? ''))
+    await fillIn(d.page, '#pan', 'ABCDE1234F')
+    await d.page.click('form[aria-labelledby="donate-form-heading"] button[type="submit"]')
+    await d.page.waitForSelector('[data-testid="form-sent"]')
+    assert.equal(pledge.sent[0].pan, 'ABCDE1234F')
+    assert.equal(pledge.sent[0].subject, 'New Donation Pledge — TWA Chennai')
+    await d.close()
   })
 })
 

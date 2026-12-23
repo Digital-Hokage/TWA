@@ -8,6 +8,8 @@
  *   TwaSqliteStore       database adapter (TWA's SQLite file from twa-private/site.php)
  *   TwaMedia             media adapter (the static site's image folders + approved hosts)
  *   TwaCredentials       connector tokens + preview secret (twa-private/journal.php only)
+ *   accounts             Blog Admin staff accounts live in the database (TwaSqliteStore is also the
+ *                        kit's StaffStore); twa-private/journal.php → accounts only seeds the first admin
  * The kit itself (api/vendor/journal-kit/) contains nothing TWA-specific and is never edited here.
  */
 declare(strict_types=1);
@@ -39,5 +41,7 @@ function twa_journal_kit(): \JournalKit\Kit
     }
     $extraHosts = is_array($journal['media_hosts'] ?? null) ? $journal['media_hosts'] : [];
     $media = new TwaMedia($site->mediaPaths(), array_merge([$site->host()], $site->mediaHosts(), $extraHosts), web_root());
-    return $kit = new \JournalKit\Kit($site, new TwaSqliteStore($site->id()), $media, new TwaCredentials($journal));
+    // Blog Admin staff accounts: twa-private/journal.php → accounts (session length, first admins).
+    $accounts = is_array($journal['accounts'] ?? null) ? $journal['accounts'] : [];
+    return $kit = new \JournalKit\Kit($site, new TwaSqliteStore($site->id()), $media, new TwaCredentials($journal), null, ['accounts' => $accounts]);
 }

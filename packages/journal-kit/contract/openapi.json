@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "journal-kit connector API",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "summary": "Versioned publishing connector for agent- and editor-written articles.",
     "description": "The connector contract every journal-kit site implements. Agents create and revise drafts and request private previews; editors review; a separate publisher credential publishes. Paths are relative to the site's API base (site configuration paths.api, e.g. https://example.org/api/v1). Article payloads follow article.schema.json (schema_version 1.0); each site publishes a bound copy. Responses use one envelope: {\"ok\":true,\"data\":…,\"warnings\":[…]} or {\"ok\":false,\"error\":{\"code\":…,\"message\":…}}. Error codes are listed in contract.json → errors.",
     "license": {
@@ -36,6 +36,14 @@
     {
       "name": "Public",
       "description": "Unauthenticated read model used by the site's pages."
+    },
+    {
+      "name": "Accounts",
+      "description": "Optional staff sign-in for the site's own Blog Admin (contract.json → accounts). 503 not_configured when the site has no staff accounts."
+    },
+    {
+      "name": "Admin",
+      "description": "Optional Blog Admin data: team, activity log, connection status, media uploads."
     }
   ],
   "paths": {
@@ -1344,6 +1352,1102 @@
           }
         }
       }
+    },
+    "/session": {
+      "post": {
+        "operationId": "signIn",
+        "tags": [
+          "Accounts"
+        ],
+        "security": [],
+        "summary": "Sign in with a staff email and password",
+        "description": "Returns a session token. 401 invalid_credentials for a wrong email or password (it does not say which); 429 rate_limited after repeated failures.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email",
+                  "password"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Session"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "invalid_credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation_failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "rate_limited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "not_configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "getSession",
+        "tags": [
+          "Accounts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "capabilities",
+        "summary": "Who is signed in (works with a one-time password too)",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized (no or expired token/session)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, password_change_required, https_required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "signOut",
+        "tags": [
+          "Accounts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "capabilities",
+        "summary": "Sign out this session",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "signed_out": {
+                          "const": true
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized (no or expired token/session)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, password_change_required, https_required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session/password": {
+      "post": {
+        "operationId": "changePassword",
+        "tags": [
+          "Accounts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "capabilities",
+        "summary": "Choose a new password",
+        "description": "Required after a one-time password. Signs out the account's other sessions and returns a new session token.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "current_password",
+                  "new_password"
+                ],
+                "properties": {
+                  "current_password": {
+                    "type": "string"
+                  },
+                  "new_password": {
+                    "type": "string",
+                    "minLength": 12,
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/Session"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized (no or expired token/session)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, password_change_required, https_required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation_failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users": {
+      "get": {
+        "operationId": "listUsers",
+        "tags": [
+          "Accounts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "users.manage",
+        "summary": "List staff accounts (admins)",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "users": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/StaffUser"
+                          }
+                        },
+                        "roles": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized (no or expired token/session)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, password_change_required, https_required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createUser",
+        "tags": [
+          "Accounts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "users.manage",
+        "summary": "Add a staff account with a one-time password (admins)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "email",
+                  "name",
+                  "role"
+                ],
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email"
+                  },
+                  "name": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80
+                  },
+                  "role": {
+                    "enum": [
+                      "admin",
+                      "publisher",
+                      "editor"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OneTimePassword"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized (no or expired token/session)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, password_change_required, https_required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "user_exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation_failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/{id}": {
+      "put": {
+        "operationId": "updateUser",
+        "tags": [
+          "Accounts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "users.manage",
+        "summary": "Rename, change role, disable or re-enable an account (admins)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,60}$"
+            }
+          }
+        ],
+        "description": "Admins cannot remove their own admin role or disable themselves. Role changes and disabling sign the account out everywhere.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "enum": [
+                      "admin",
+                      "publisher",
+                      "editor"
+                    ]
+                  },
+                  "disabled": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "user": {
+                          "$ref": "#/components/schemas/StaffUser"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized (no or expired token/session)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, password_change_required, https_required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation_failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/users/{id}/reset-password": {
+      "post": {
+        "operationId": "resetPassword",
+        "tags": [
+          "Accounts"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "users.manage",
+        "summary": "Issue a new one-time password (admins)",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{1,60}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/OneTimePassword"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized (no or expired token/session)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, password_change_required, https_required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/audit": {
+      "get": {
+        "operationId": "listActivity",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "audit.read",
+        "summary": "Activity log: who did what, newest first",
+        "parameters": [
+          {
+            "name": "post",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "external_post_id"
+          },
+          {
+            "name": "actor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "entries": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/AuditEntry"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized (no or expired token/session)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, password_change_required, https_required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "not_configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/connections": {
+      "get": {
+        "operationId": "listConnections",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "connections.read",
+        "summary": "Connector credentials paired with this site and when each was last seen (never the tokens)",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "site_id": {
+                          "type": "string"
+                        },
+                        "api_version": {
+                          "type": "string"
+                        },
+                        "kit_version": {
+                          "type": "string"
+                        },
+                        "schema_versions": {
+                          "type": "array",
+                          "items": {
+                            "type": "string"
+                          }
+                        },
+                        "credentials": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Connection"
+                          }
+                        },
+                        "listing_available": {
+                          "type": "boolean"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized (no or expired token/session)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, password_change_required, https_required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/media": {
+      "get": {
+        "operationId": "listUploads",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "media.read",
+        "summary": "Uploaded images, newest first",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "uploads": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Upload"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized (no or expired token/session)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, password_change_required, https_required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "not_configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "uploadImage",
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "x-permission": "media.upload",
+        "summary": "Upload an image (bytes as the body)",
+        "description": "Send the image bytes as the request body of POST /media with Content-Type image/jpeg, image/png or image/webp and ?filename=. The file type is checked from its content, not its name. Metadata that can identify people or places (EXIF, GPS, XMP, comments) is removed before the file is stored. Uploads get a new random file name under one of the site's media paths; nothing is overwritten. Alt text is written per use in the article, never stored with the file.",
+        "parameters": [
+          {
+            "name": "filename",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "ok",
+                    "data"
+                  ],
+                  "properties": {
+                    "ok": {
+                      "const": true
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "upload": {
+                          "$ref": "#/components/schemas/Upload"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized (no or expired token/session)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "forbidden, password_change_required, https_required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "payload_too_large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "unsupported_media_type",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "validation_failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "not_configured",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1351,7 +2455,7 @@
       "bearer": {
         "type": "http",
         "scheme": "bearer",
-        "description": "A per-actor token issued by the site (role agent, editor or publisher). HTTPS only. Hosts that strip Authorization may accept the site's fallback header instead."
+        "description": "A per-actor connector token issued by the site (role agent, editor or publisher), or a staff session token (jks_…) from POST /session. HTTPS only. Hosts that strip Authorization may accept the site's fallback header instead."
       }
     },
     "schemas": {
@@ -1400,44 +2504,52 @@
                   "moved",
                   "invalid_json",
                   "unauthorized",
+                  "invalid_credentials",
                   "forbidden",
                   "https_required",
                   "site_mismatch",
                   "preview_invalid",
+                  "password_change_required",
                   "not_found",
                   "method_not_allowed",
                   "post_exists",
                   "stale_revision",
                   "slug_taken",
                   "review_required",
+                  "user_exists",
                   "gone",
                   "payload_too_large",
                   "unsupported_media_type",
                   "validation_failed",
                   "media_missing",
+                  "rate_limited",
                   "internal_error",
                   "not_configured"
                 ],
-                "description": "contract.json → errors. HTTP status for each code: moved 301, invalid_json 400, unauthorized 401, forbidden 403, https_required 403, site_mismatch 403, preview_invalid 403, not_found 404, method_not_allowed 405, post_exists 409, stale_revision 409, slug_taken 409, review_required 409, gone 410, payload_too_large 413, unsupported_media_type 415, validation_failed 422, media_missing 422, internal_error 500, not_configured 503.",
+                "description": "Stable machine-readable code. HTTP status per code: moved 301, invalid_json 400, unauthorized 401, invalid_credentials 401, forbidden 403, https_required 403, site_mismatch 403, preview_invalid 403, password_change_required 403, not_found 404, method_not_allowed 405, post_exists 409, stale_revision 409, slug_taken 409, review_required 409, user_exists 409, gone 410, payload_too_large 413, unsupported_media_type 415, validation_failed 422, media_missing 422, rate_limited 429, internal_error 500, not_configured 503.",
                 "x-status": {
                   "moved": 301,
                   "invalid_json": 400,
                   "unauthorized": 401,
+                  "invalid_credentials": 401,
                   "forbidden": 403,
                   "https_required": 403,
                   "site_mismatch": 403,
                   "preview_invalid": 403,
+                  "password_change_required": 403,
                   "not_found": 404,
                   "method_not_allowed": 405,
                   "post_exists": 409,
                   "stale_revision": 409,
                   "slug_taken": 409,
                   "review_required": 409,
+                  "user_exists": 409,
                   "gone": 410,
                   "payload_too_large": 413,
                   "unsupported_media_type": 415,
                   "validation_failed": 422,
                   "media_missing": 422,
+                  "rate_limited": 429,
                   "internal_error": 500,
                   "not_configured": 503
                 }
@@ -1459,6 +2571,23 @@
               },
               "current_revision": {
                 "type": "integer"
+              },
+              "current_revision_by": {
+                "type": ["string", "null"],
+                "description": "stale_revision (409): actor id that saved the current revision"
+              },
+              "current_revision_by_name": {
+                "type": ["string", "null"],
+                "description": "stale_revision (409): display name of that actor (staff name or credential label), when known"
+              },
+              "current_revision_at": {
+                "type": ["string", "null"],
+                "format": "date-time",
+                "description": "stale_revision (409): when the current revision was saved"
+              },
+              "retry_after_seconds": {
+                "type": "integer",
+                "description": "rate_limited (429): wait this long before trying again"
               },
               "required_permission": {
                 "type": "string"
@@ -2215,6 +3344,231 @@
                 "type": "string"
               }
             }
+          }
+        }
+      },
+      "StaffUser": {
+        "type": "object",
+        "required": [
+          "id",
+          "actor_id",
+          "email",
+          "name",
+          "role",
+          "must_change_password",
+          "disabled"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{1,60}$"
+          },
+          "actor_id": {
+            "type": "string",
+            "description": "staff:<id>; recorded on every write by this account."
+          },
+          "email": {
+            "type": "string",
+            "format": "email"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "admin",
+              "publisher",
+              "editor"
+            ]
+          },
+          "must_change_password": {
+            "type": "boolean"
+          },
+          "disabled": {
+            "type": "boolean"
+          },
+          "created_by": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "created_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "updated_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_login_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "Session": {
+        "type": "object",
+        "required": [
+          "token",
+          "expires_at",
+          "user"
+        ],
+        "properties": {
+          "token": {
+            "type": "string",
+            "pattern": "^jks_",
+            "description": "Send as Authorization: Bearer. Shown once; only its digest is stored."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "user": {
+            "$ref": "#/components/schemas/StaffUser"
+          }
+        }
+      },
+      "OneTimePassword": {
+        "type": "object",
+        "required": [
+          "user",
+          "one_time_password"
+        ],
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/StaffUser"
+          },
+          "one_time_password": {
+            "type": "string",
+            "description": "Shown once. Only allows choosing a new password."
+          }
+        }
+      },
+      "AuditEntry": {
+        "type": "object",
+        "required": [
+          "at",
+          "actor_id",
+          "action"
+        ],
+        "properties": {
+          "at": {
+            "type": "string"
+          },
+          "actor_id": {
+            "type": "string"
+          },
+          "actor_name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "examples": [
+              "post.create",
+              "post.update",
+              "post.review",
+              "post.publish",
+              "post.unpublish",
+              "post.preview",
+              "user.create",
+              "session.sign_in",
+              "media.upload"
+            ]
+          },
+          "subject": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "detail": {}
+        }
+      },
+      "Connection": {
+        "type": "object",
+        "required": [
+          "actor",
+          "label",
+          "role",
+          "kind"
+        ],
+        "properties": {
+          "actor": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "portal",
+              "agent",
+              "token"
+            ]
+          },
+          "site_scoped": {
+            "type": "boolean"
+          },
+          "last_seen_at": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "last_route": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "requests": {
+            "type": "integer"
+          }
+        }
+      },
+      "Upload": {
+        "type": "object",
+        "required": [
+          "src",
+          "width",
+          "height",
+          "bytes"
+        ],
+        "properties": {
+          "src": {
+            "type": "string",
+            "description": "Site-relative path to use as media.src."
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "bytes": {
+            "type": "integer"
+          },
+          "uploaded_at": {
+            "type": "string"
+          },
+          "uploaded_by": {
+            "type": "string"
+          },
+          "original_name": {
+            "type": "string"
           }
         }
       }

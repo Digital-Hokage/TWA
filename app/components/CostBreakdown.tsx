@@ -83,7 +83,7 @@ export default function CostBreakdown() {
             </p>
           </div>
 
-          <aside className="card" style={{ background: '#fff' }}>
+          <div className="card" style={{ background: '#fff' }}>
             <h3 style={{ marginBottom: '0.75rem' }}>What changes when a patient is in our care</h3>
             <ul className="list-checks">
               <li>Transfusions are scheduled, not missed. Haemoglobin stays in the safe range.</li>
@@ -95,7 +95,7 @@ export default function CostBreakdown() {
               Costs above reflect average direct medical expenditure per patient per month for
               the 2024–25 financial year. Administrative overhead is funded separately.
             </p>
-          </aside>
+          </div>
         </div>
       </div>
     </section>

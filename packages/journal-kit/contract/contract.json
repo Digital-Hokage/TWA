@@ -1,7 +1,7 @@
 {
   "$comment": "journal-kit core contract. Single source of truth for layout presets, block definitions, roles, publishing rules and limits. The PHP core, the React core and the published JSON Schema all read this file. Changing it is a kit release: see README.md#versioning.",
   "kit": "journal-kit",
-  "kit_version": "1.0.0",
+  "kit_version": "1.1.0",
   "api_version": "v1",
   "schema_versions": [
     "1.0"
@@ -271,7 +271,10 @@
       "posts.update",
       "posts.preview",
       "posts.review",
-      "posts.feature"
+      "posts.feature",
+      "media.read",
+      "media.upload",
+      "audit.read"
     ],
     "publisher": [
       "capabilities",
@@ -282,7 +285,71 @@
       "posts.review",
       "posts.feature",
       "posts.publish",
-      "posts.unpublish"
+      "posts.unpublish",
+      "media.read",
+      "media.upload",
+      "audit.read",
+      "connections.read"
+    ],
+    "admin": [
+      "capabilities",
+      "posts.read",
+      "posts.create",
+      "posts.update",
+      "posts.preview",
+      "posts.review",
+      "posts.feature",
+      "posts.publish",
+      "posts.unpublish",
+      "media.read",
+      "media.upload",
+      "audit.read",
+      "connections.read",
+      "users.manage"
+    ]
+  },
+  "accounts": {
+    "$comment": "Optional staff accounts (email + password) for the site's own Blog Admin. Available when the site's store implements JournalKit\\StaffStore; capabilities → accounts says so. Connector tokens (agents, portals) keep working alongside.",
+    "roles": [
+      "admin",
+      "publisher",
+      "editor"
+    ],
+    "password_min_length": 12,
+    "password_max_length": 200,
+    "one_time_password_length": 20,
+    "session_ttl_seconds": {
+      "min": 900,
+      "max": 604800,
+      "default": 43200
+    },
+    "lockout": {
+      "max_failures": 5,
+      "window_seconds": 900,
+      "max_failures_per_ip": 30
+    },
+    "rules": [
+      "Staff sign in with email and password at POST /session and receive a session token (Authorization: Bearer). Only a SHA-256 digest of the token is stored; it expires after session_ttl_seconds.",
+      "New accounts and password resets get a one-time password, shown once to the admin who issued it. It only allows choosing a new password (403 password_change_required for everything else).",
+      "Changing a password signs out every other session of that account. Disabling an account signs out all of its sessions.",
+      "After lockout.max_failures failed sign-ins for one email within lockout.window_seconds, further attempts get 429 rate_limited until the window passes.",
+      "Every write records the acting account (staff:<handle>) or connector credential, so revisions, reviews and the activity log say who did what.",
+      "Only admins manage accounts. An admin cannot remove their own admin role or disable themselves, so a site always keeps an admin."
+    ]
+  },
+  "uploads": {
+    "$comment": "Optional media uploads for the Blog Admin. Available when the site's media adapter implements JournalKit\\MediaLibrary; capabilities → uploads says so.",
+    "max_bytes": 5242880,
+    "extensions": [
+      "jpg",
+      "jpeg",
+      "png",
+      "webp"
+    ],
+    "rules": [
+      "Send the image bytes as the request body of POST /media with Content-Type image/jpeg, image/png or image/webp and ?filename=.",
+      "The file type is checked from its content, not its name. Metadata that can identify people or places (EXIF, GPS, XMP, comments) is removed before the file is stored.",
+      "Uploads get a new random file name under one of the site's media paths; nothing is overwritten. Alt text is written per use in the article, never stored with the file."
     ]
   },
   "review_policies": {
@@ -313,21 +380,25 @@
     "moved": 301,
     "invalid_json": 400,
     "unauthorized": 401,
+    "invalid_credentials": 401,
     "forbidden": 403,
     "https_required": 403,
     "site_mismatch": 403,
     "preview_invalid": 403,
+    "password_change_required": 403,
     "not_found": 404,
     "method_not_allowed": 405,
     "post_exists": 409,
     "stale_revision": 409,
     "slug_taken": 409,
     "review_required": 409,
+    "user_exists": 409,
     "gone": 410,
     "payload_too_large": 413,
     "unsupported_media_type": 415,
     "validation_failed": 422,
     "media_missing": 422,
+    "rate_limited": 429,
     "internal_error": 500,
     "not_configured": 503
   }

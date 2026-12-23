@@ -13,9 +13,9 @@ on the Donate page.
    ```
 
    That same link becomes both the QR code and the mobile button, so they can never
-   show different recipients or amounts. The page re-checks that the amount in the
-   link is the one the donor confirmed. Changing the amount withdraws the QR and asks
-   for confirmation again.
+   show different recipients or amounts. Before showing either, the page re-checks that the
+   link pays the configured UPI ID, in INR, exactly the amount the donor confirmed; any other
+   link is refused. Changing the amount withdraws the QR and asks for confirmation again.
 3. **Phones:** the main action is **Pay ₹X with a UPI app**, which opens the UPI app
    chooser.
    - If no app opens within a few seconds, the page suggests scanning the QR, saving it,
@@ -150,7 +150,7 @@ Each `(source, event_id)` is processed once. Repeats return the original outcome
   It runs against a throwaway database with mock secrets only.
 - `npm run test:ui` covers the Donate page in a real browser on desktop, Android and
   iPhone viewports. It decodes the QR from a screenshot and checks the app button's link
-  and the fallbacks.
+  and the fallbacks, and that a link naming another recipient, amount or currency is refused.
 - `npm run test:e2e` does the same against the real PHP API. It checks that the decoded
   QR and the Android button link equal the intent stored on the server, then verifies the
   gift through a mock statement import.

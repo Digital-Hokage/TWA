@@ -24,7 +24,7 @@ test('the published schema is the one generated from the kit and TWA\'s site.jso
   assert.deepEqual(schema.properties.language.enum, ['en', 'ta'])
 })
 
-for (const name of ['demo-story', 'demo-guide', 'demo-event']) {
+for (const name of ['demo-story', 'demo-guide', 'demo-event', 'agent-minimal-draft']) {
   test(`${name} is a valid schema 1.0 draft`, () => {
     const ok = validate(load(name))
     assert.ok(ok, JSON.stringify(validate.errors, null, 2))

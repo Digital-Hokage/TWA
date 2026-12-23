@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '../lib/seo'
 import Link from 'next/link'
 import Image from 'next/image'
 import Header from '../components/Header'
@@ -8,11 +9,12 @@ import PageHero from '../components/PageHero'
 import Icon, { type IconName } from '../components/Icon'
 import { ORG } from '../lib/constants'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'About us',
   description:
-    'Founded in 2006, the Thalassemia Welfare Association supports thalassemia patients in Chennai and across Tamil Nadu with lifelong care, medicines and safe blood.',
-}
+    'Founded in 2006, the Thalassaemia Welfare Association supports thalassemia patients in Chennai and across Tamil Nadu with lifelong care, medicines and safe blood.',
+  path: '/about',
+})
 
 const VALUES: { title: string; desc: string; icon: IconName }[] = [
   { title: 'Patient first',

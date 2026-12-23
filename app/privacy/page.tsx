@@ -1,12 +1,15 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '../lib/seo'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
 import { CONTACT } from '../lib/constants'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Privacy policy',
-  description: 'How the Thalassemia Welfare Association collects, uses and protects personal data.',
-}
+  description:
+    'How the Thalassaemia Welfare Association collects, uses and protects personal data.',
+  path: '/privacy',
+})
 
 export default function PrivacyPage() {
   return (

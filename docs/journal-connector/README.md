@@ -7,9 +7,10 @@ portal) to the TWA Chennai Journal, and for the TWA staff who issue their creden
 - **Site ID:** `twa-chennai` (every write must name this site, or omit `site_id`)
 - **Schema version:** `1.0`, published at `/api/schema/journal-post.schema.json` (JSON Schema 2020-12)
 - **API contract:** `/api/schema/journal-openapi.json` (OpenAPI 3.1). Rules, limits and error codes are in `/api/schema/journal-contract.json`.
-- **Sample payloads:** `/api/schema/examples/demo-story.json`, `demo-guide.json` and `demo-event.json`
+- **Sample payloads:** `/api/schema/examples/agent-minimal-draft.json` (smallest useful draft), `demo-story.json`, `demo-guide.json` and `demo-event.json`
+- **Guides:** drafting with an agent: [agents.md](agents.md) · BillBase Blog Portal pairing: [billbase-portal.md](billbase-portal.md) · reference PHP client: `packages/journal-kit/clients/php/JournalClient.php`
 - **Runs on:** PHP 8.0+ with `pdo_sqlite` on the existing host. Data lives in a SQLite file outside the web root.
-- **Built on:** journal-kit 1.0 (`packages/journal-kit/`), the reusable journal module. TWA's branding, categories, storage and credentials are in `integrations/twa-journal/`. The three schema files above are generated at build time from the kit and TWA's `site.json`, so they always match the server.
+- **Built on:** journal-kit 1.1 (`packages/journal-kit/`), the reusable journal module. TWA's branding, categories, storage and credentials are in `integrations/twa-journal/`. The three schema files above are generated at build time from the kit and TWA's `site.json`, so they always match the server.
 
 ## 1. Credentials and roles
 
@@ -29,7 +30,12 @@ Authorization: Bearer twa_agent_…
 | `publisher` | everything an editor can, plus publish and unpublish | — |
 
 By default agents can only write drafts. Publishing needs a separate publisher credential
-held by TWA staff. Journal tokens are rejected by every donation and payment endpoint,
+held by TWA staff. Every token should name its site (`'site_id' => 'twa-chennai'` in the config);
+a token issued for another site is refused.
+
+TWA staff no longer need tokens: they sign in to the Blog Admin (`/journal-desk/`) with email and
+password, which issues a short-lived session token (`jks_…`) used the same way. Staff roles are
+`editor`, `publisher` and `admin` (publisher + managing people). Journal tokens are rejected by every donation and payment endpoint,
 and the Journal code never reads the payment settings file.
 
 To issue a token (prints the token once, plus the digest for the server config):
@@ -101,6 +107,11 @@ Error:
 | `POST /posts/{id}/unpublish` | unpublish | `{reason?}` | `{unchanged, post}` |
 | `GET /public/posts` | none | — | Published articles for the landing page |
 | `GET /public/posts/{slug}` | none | — | One published article; `301 moved` or `410 gone` where relevant |
+
+Blog Admin endpoints (staff sessions; documented in the OpenAPI file): `POST/GET/DELETE /session`,
+`POST /session/password`, `GET/POST /users`, `PUT /users/{id}`, `POST /users/{id}/reset-password`
+(admin), `GET /audit` (activity, `?post=` `?actor=`), `GET /connections` (credentials and last-seen,
+never secrets; publishers), `GET/POST /media` (sanitised JPEG/PNG/WebP uploads up to 5 MB).
 
 `{id}` is the URL-encoded `external_post_id` (`muse%3A2026-11-carrier-guide`).
 

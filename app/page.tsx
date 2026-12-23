@@ -14,6 +14,14 @@ import FAQAccordion from './components/FAQAccordion'
 import Footer from './components/Footer'
 import ScrollReveal from './components/ScrollReveal'
 import { CONTACT } from './lib/constants'
+import type { Metadata } from 'next'
+import { pageMetadata } from './lib/seo'
+
+export const metadata: Metadata = pageMetadata({
+  description:
+    'Thalassaemia Welfare Association, Chennai supports thalassemia patients across Tamil Nadu with safe blood, free medicines, transit assistance and lifelong care. Registered non-profit (12A and 80G).',
+  path: '/',
+})
 
 // Static site: homepage content (partners, FAQs) is maintained here in code.
 // The admin panel that used to edit these was server-side and is disabled on
@@ -22,11 +30,11 @@ import { CONTACT } from './lib/constants'
 const FAQS = [
   {
     q: 'Is my donation tax-deductible?',
-    a: 'Yes. Donations to TWA Chennai are eligible for a 50% deduction under Section 80G of the Income Tax Act, 1961. An 80G receipt is emailed to you after every successful donation. You can use the PAN field on the donation form to ensure the receipt is generated correctly.',
+    a: 'Yes, if you file under the old tax regime: half of your donation to TWA Chennai is deductible under Section 80G of the Income Tax Act, 1961, within the limit of 10% of your adjusted gross total income (cash gifts above ₹2,000 do not qualify). Your 80G receipt is emailed once your donation is confirmed in TWA’s bank records. You can use the PAN field on the donation form to ensure the receipt is generated correctly.',
   },
   {
     q: 'Where does my money go?',
-    a: 'Every rupee of restricted donations is spent on patient care — safe blood, iron-chelating medicines, diagnostics and transit support for families. Administrative and salary costs are funded separately. Our audited annual report breaks down expenditure line-by-line and is available on the Transparency page.',
+    a: 'Every rupee of restricted donations is spent on patient care — safe blood, iron-chelating medicines, diagnostics and transit support for families. Administrative and salary costs are funded separately. Our audited annual report breaks down expenditure line by line; we email it on request (see the Transparency page).',
   },
   {
     q: 'Can I donate blood instead of money?',
@@ -227,7 +235,7 @@ const DONORS: Donor[] = [
       'for all 199 patients on our care register — ensuring uninterrupted treatment for an ' +
       'entire year.',
     representative: 'Represented by Mr. Sivaramakrishnan, CSR Manager',
-    image: '/images/donors/five-star-visit-fullBlurred.jpeg',
+    image: '/images/donors/five-star-visit-fullBlurred-960.webp',
     caption:
       'Mr. Sivaramakrishnan visiting patients during transfusion sessions at VHS Thalassaemia Centre, Chennai',
     privacyNote: true,
@@ -241,7 +249,7 @@ const DONORS: Donor[] = [
       'reactions and long-term complications — making each of the thousands of transfusions we ' +
       'support every year safer.',
     representative: 'Presented at VHS Thalassaemia Centre, Chennai',
-    image: '/images/donors/saipem-visit.jpg',
+    image: '/images/donors/saipem-visit-960.webp',
     caption:
       'SAIPEM representatives receiving a citation from the TWA team at VHS Thalassaemia Centre, Chennai',
   },
@@ -270,7 +278,12 @@ function DonorCard({ donor }: { donor: Donor }) {
         <img
           src={donor.image}
           alt={donor.caption}
+          width={960}
+          height={540}
+          loading="lazy"
+          decoding="async"
           style={{
+            height: 'auto',
             width: '100%',
             aspectRatio: '16 / 9',
             objectFit: 'cover',

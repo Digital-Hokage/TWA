@@ -7,7 +7,7 @@ declare(strict_types=1);
 
 if (!defined('TWA_API')) { http_response_code(404); exit; }
 
-final class TwaCredentials implements \JournalKit\Credentials
+final class TwaCredentials implements \JournalKit\Credentials, \JournalKit\CredentialDirectory
 {
     /** @var array<string,mixed> */
     private array $config;
@@ -31,6 +31,23 @@ final class TwaCredentials implements \JournalKit\Credentials
             'label' => isset($cred['label']) ? (string)$cred['label'] : null,
             'site_id' => isset($cred['site_id']) ? (string)$cred['site_id'] : null,
         ], static fn($v) => $v !== null);
+    }
+
+    public function listCredentials(): array
+    {
+        $out = [];
+        foreach ((array)($this->config['tokens'] ?? []) as $c) {
+            if (!is_array($c) || empty($c['actor']) || empty($c['role'])) {
+                continue;
+            }
+            $out[] = array_filter([
+                'actor' => (string)$c['actor'],
+                'role' => (string)$c['role'],
+                'label' => isset($c['label']) ? (string)$c['label'] : null,
+                'site_id' => isset($c['site_id']) ? (string)$c['site_id'] : null,
+            ], static fn($v) => $v !== null);
+        }
+        return $out;
     }
 
     public function previewSecret(): string

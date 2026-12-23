@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '../lib/seo'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
 import CTABand from '../components/CTABand'
@@ -6,10 +7,12 @@ import Icon, { type IconName } from '../components/Icon'
 import { REGISTRATION, CONTACT } from '../lib/constants'
 import PageHero from '../components/PageHero'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Transparency & governance',
-  description: 'Registrations, audited financials, governance documents and conflict-of-interest policies for the Thalassemia Welfare Association, Chennai.',
-}
+  description:
+    'Registrations, audited financials, governance documents and conflict-of-interest policies for the Thalassaemia Welfare Association, Chennai.',
+  path: '/transparency',
+})
 
 const PRINCIPLES: { title: string; desc: string; icon: IconName }[] = [
   { title: 'Independent audit', icon: 'file-text',
@@ -48,7 +51,7 @@ export default function TransparencyPage() {
               organisations. The following identifiers can be verified with the relevant
               authorities.
             </p>
-            <div className="card mt-6" style={{ overflowX: 'auto' }}>
+            <div className="card mt-6" style={{ overflowX: 'auto' }} tabIndex={0} role="region" aria-label="Registration numbers">
               <table className="table">
                 <tbody>
                   <tr><th>Society Registration No.</th><td>{REGISTRATION.societyRegNo}</td></tr>

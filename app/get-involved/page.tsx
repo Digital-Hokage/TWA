@@ -1,4 +1,6 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '../lib/seo'
+import Link from 'next/link'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
 import VolunteerForm from '../components/VolunteerForm'
@@ -6,10 +8,12 @@ import BloodDonorCTA from '../components/BloodDonorCTA'
 import Icon, { type IconName } from '../components/Icon'
 import PageHero from '../components/PageHero'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Get involved',
-  description: 'Volunteer with TWA Chennai. Roles for blood drive coordinators, patient companions, fundraisers, medical professionals and digital support.',
-}
+  description:
+    'Volunteer with TWA Chennai. Roles for blood drive coordinators, patient companions, fundraisers, medical professionals and digital support.',
+  path: '/get-involved',
+})
 
 const ROLES: { title: string; desc: string; icon: IconName; commitment: string }[] = [
   { title: 'Blood drive coordinator', icon: 'droplet',
@@ -61,7 +65,7 @@ export default function GetInvolvedPage() {
           </div>
         </section>
 
-        <section className="section bg-subtle">
+        <section id="blood-drive" className="section bg-subtle" style={{ scrollMarginTop: 80 }}>
           <div className="container-narrow">
             <div
               style={{
@@ -74,7 +78,7 @@ export default function GetInvolvedPage() {
               <span
                 style={{
                   fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.1em',
-                  textTransform: 'uppercase', color: 'var(--color-primary)',
+                  textTransform: 'uppercase', color: 'var(--color-primary-dark)',
                   display: 'block', marginBottom: '0.75rem',
                 }}
               >
@@ -90,7 +94,7 @@ export default function GetInvolvedPage() {
               </p>
               <p style={{ marginTop: '0.875rem', lineHeight: 1.72, color: 'var(--color-text-muted)' }}>
                 If your organisation would like to host a dedicated blood drive for thalassemia
-                patients, please contact us — we will provide full logistical support.
+                patients, please <Link href="/contact">contact us</Link> — we will provide full logistical support.
               </p>
             </div>
           </div>

@@ -48,3 +48,4 @@ jobs:
             **/node_modules/**
             **/.env*
             **/*-original.*
+            journal-media/uploads/**

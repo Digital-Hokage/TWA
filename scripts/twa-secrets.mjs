@@ -4,10 +4,12 @@
 //   node scripts/twa-secrets.mjs token <role> <name>   → a bearer token + its SHA-256 digest
 //   node scripts/twa-secrets.mjs secret                → 64 hex chars (preview_secret, event secrets)
 //   node scripts/twa-secrets.mjs digest <token>        → SHA-256 digest of an existing token
+//   node scripts/twa-secrets.mjs admin <email> "<Name>" → first Blog Admin account: a one-time
+//        password + its bcrypt hash for journal.php → accounts.bootstrap_admins (no SSH needed)
 //
 // Store ONLY the digest in the config file. Hand the token to its holder once, over a
 // private channel. Nothing is written to disk or sent anywhere.
-import { createHash, randomBytes } from 'node:crypto'
+import { createHash, randomBytes, randomInt } from 'node:crypto'
 
 const [cmd, a, b] = process.argv.slice(2)
 const digest = (t) => createHash('sha256').update(t).digest('hex')
@@ -21,9 +23,21 @@ if (cmd === 'token') {
   console.log(`sha256: ${digest(token)}`)
 } else if (cmd === 'secret') {
   console.log(randomBytes(32).toString('hex'))
+} else if (cmd === 'admin' && a && b) {
+  // Same alphabet and shape as journal-kit's one-time passwords (no 0/O/1/l/I).
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
+  const otp = Array.from({ length: 4 }, () => Array.from({ length: 5 }, () => alphabet[randomInt(alphabet.length)]).join('')).join('-')
+  const { default: bcrypt } = await import('bcryptjs')
+  const hash = bcrypt.hashSync(otp, 10).replace(/^\$2b\$/, '$2y$') // PHP's own prefix; same algorithm
+  console.log('Add to twa-private/journal.php under accounts → bootstrap_admins:')
+  console.log(`  ['email' => '${a.trim().toLowerCase()}', 'name' => '${b.replace(/'/g, '')}', 'password_hash' => '${hash}'],`)
+  console.log('')
+  console.log(`One-time password (give it to ${a} privately; it must be changed at first sign-in):`)
+  console.log(`  ${otp}`)
+  console.log('After their first sign-in creates the account, remove the entry from journal.php.')
 } else if (cmd === 'digest' && a) {
   console.log(digest(a))
 } else {
-  console.log('Usage: node scripts/twa-secrets.mjs token <agent|editor|publisher|staff> <name> | secret | digest <token>')
+  console.log('Usage: node scripts/twa-secrets.mjs token <agent|editor|publisher|staff> <name> | secret | digest <token> | admin <email> "<Name>"')
   process.exit(1)
 }

@@ -12,7 +12,8 @@ export default function TaxBenefitsCalculator() {
   const [rate, setRate] = useState<number>(0.30)
 
   const { deduction, effectiveCost } = useMemo(() => {
-    // Section 80G: 50% deduction for donations to registered trusts without qualifying limit.
+    // Section 80G: 50% of the donation is deductible (old tax regime), within the qualifying limit
+    // of 10% of adjusted gross total income. Illustrative only; the limit is not modelled here.
     const deduction = amount * 0.5 * rate
     return { deduction, effectiveCost: amount - deduction }
   }, [amount, rate])
@@ -24,8 +25,9 @@ export default function TaxBenefitsCalculator() {
           <span className="eyebrow">Tax benefits</span>
           <h2 id="tax-heading">Donate ₹10,000. Save up to ₹1,500 in tax.</h2>
           <p className="lead" style={{ margin: '0.75rem auto 0' }}>
-            Donations to TWA Chennai qualify for a 50% deduction under Section 80G of the
-            Income Tax Act, 1961. An instant 80G receipt is emailed after every donation.
+            If you file under the old tax regime, half of your donation to TWA Chennai is deductible
+            under Section 80G of the Income Tax Act, 1961. Your 80G receipt is issued once your
+            donation is confirmed in TWA&apos;s bank records.
           </p>
         </div>
 
@@ -102,8 +104,9 @@ export default function TaxBenefitsCalculator() {
               </dd>
             </dl>
             <p style={{ fontSize: '0.8rem', color: 'var(--color-text-subtle)', marginTop: '1rem' }}>
-              Illustrative calculation. Your actual tax benefit depends on your assessed income.
-              Consult your tax advisor for advice specific to your situation.
+              Illustrative calculation for the old tax regime; the new regime allows no 80G deduction.
+              The deductible amount is capped at 10% of your adjusted gross total income, and cash gifts
+              above ₹2,000 do not qualify. Consult your tax advisor for advice specific to your situation.
             </p>
           </div>
         </div>

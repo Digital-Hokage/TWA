@@ -1,15 +1,18 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '../lib/seo'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
 import ContactForm from '../components/ContactForm'
 import Icon from '../components/Icon'
-import { CONTACT } from '../lib/constants'
+import { CONTACT, telHref } from '../lib/constants'
 import PageHero from '../components/PageHero'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'Contact us',
-  description: 'Get in touch with the Thalassemia Welfare Association, Chennai. Patient helpline, donor support and partnership enquiries.',
-}
+  description:
+    'Get in touch with the Thalassaemia Welfare Association, Chennai. Patient helpline, donor support and partnership enquiries.',
+  path: '/contact',
+})
 
 export default function ContactPage() {
   return (
@@ -46,8 +49,8 @@ export default function ContactPage() {
                     <div>
                       <div style={{ fontWeight: 700, fontSize: '0.875rem', marginBottom: '0.2rem' }}>Call</div>
                       <div className="text-muted" style={{ fontSize: '0.9rem', lineHeight: 1.6 }}>
-                        <a href={`tel:${CONTACT.phonePrimary.replace(/\s/g, '')}`}>{CONTACT.phonePrimary}</a><br />
-                        Helpline: <a href={`tel:${CONTACT.phoneHelpline.replace(/\s/g, '')}`}>{CONTACT.phoneHelpline}</a>
+                        <a href={telHref(CONTACT.phonePrimary)}>{CONTACT.phonePrimary}</a><br />
+                        Helpline: <a href={telHref(CONTACT.phoneHelpline)}>{CONTACT.phoneHelpline}</a>
                       </div>
                     </div>
                   </li>

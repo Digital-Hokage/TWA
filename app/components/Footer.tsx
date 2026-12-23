@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { ORG, CONTACT, SOCIAL, REGISTRATION, NAV } from '../lib/constants'
+import { ORG, CONTACT, SOCIAL, REGISTRATION, NAV, telHref } from '../lib/constants'
 import Icon, { type IconName } from './Icon'
 import Logo from './Logo'
 
@@ -15,7 +15,7 @@ export default function Footer() {
   const year = new Date().getFullYear()
 
   const labelStyle: React.CSSProperties = {
-    color: 'rgba(255,255,255,0.5)',
+    color: 'rgba(255,255,255,0.78)',
     fontSize: '0.72rem',
     fontWeight: 600,
     textTransform: 'uppercase',
@@ -40,7 +40,7 @@ export default function Footer() {
             >
               <Logo />
             </div>
-            <p style={{ fontSize: '0.85rem', color: 'rgba(255,255,255,0.6)', lineHeight: 1.6 }}>
+            <p style={{ fontSize: '0.85rem', color: 'rgba(255,255,255,0.78)', lineHeight: 1.6 }}>
               {ORG.tagline}
             </p>
             <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem', flexWrap: 'wrap' }}>
@@ -66,7 +66,7 @@ export default function Footer() {
 
           {/* Explore */}
           <div>
-            <h4 style={labelStyle}>Explore</h4>
+            <h2 style={labelStyle}>Explore</h2>
             <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
               {NAV.map((item) => (
                 <li key={item.href}>
@@ -82,7 +82,7 @@ export default function Footer() {
 
           {/* Contact */}
           <div>
-            <h4 style={labelStyle}>Contact</h4>
+            <h2 style={labelStyle}>Contact</h2>
             <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.7rem', fontSize: '0.875rem' }}>
               <li style={{ display: 'flex', gap: '0.6rem', color: 'rgba(255,255,255,0.7)' }}>
                 <Icon name="map-pin" size={16} />
@@ -90,7 +90,7 @@ export default function Footer() {
               </li>
               <li style={{ display: 'flex', gap: '0.6rem', color: 'rgba(255,255,255,0.7)' }}>
                 <Icon name="phone" size={16} />
-                <a href={`tel:${CONTACT.phonePrimary.replace(/\s/g, '')}`} className="footer-link" style={{ color: 'inherit' }}>{CONTACT.phonePrimary}</a>
+                <a href={telHref(CONTACT.phonePrimary)} className="footer-link" style={{ color: 'inherit' }}>{CONTACT.phonePrimary}</a>
               </li>
               <li style={{ display: 'flex', gap: '0.6rem', color: 'rgba(255,255,255,0.7)' }}>
                 <Icon name="mail" size={16} />
@@ -105,8 +105,8 @@ export default function Footer() {
 
           {/* Registration — only rows with confirmed (non-TODO) values are rendered */}
           <div>
-            <h4 style={labelStyle}>Registration</h4>
-            <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.85rem', color: 'rgba(255,255,255,0.6)' }}>
+            <h2 style={labelStyle}>Registration</h2>
+            <ul style={{ listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.45rem', fontSize: '0.85rem', color: 'rgba(255,255,255,0.78)' }}>
               {([
                 ['Society Reg. No.', REGISTRATION.societyRegNo],
                 ['PAN', REGISTRATION.pan],
@@ -119,8 +119,9 @@ export default function Footer() {
                   <li key={label}>{label}: <strong style={{ color: '#fff', fontWeight: 500 }}>{value}</strong></li>
                 ))}
             </ul>
-            <p style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.5)', marginTop: '0.9rem', lineHeight: 1.6 }}>
-              All donations are eligible for tax deduction under Section 80G of the Income Tax Act, 1961.
+            <p style={{ fontSize: '0.75rem', color: 'rgba(255,255,255,0.75)', marginTop: '0.9rem', lineHeight: 1.6 }}>
+              Donations qualify for deduction under Section 80G of the Income Tax Act, 1961, within its limits
+              (old tax regime only; cash gifts above ₹2,000 do not qualify).
             </p>
           </div>
         </div>
@@ -134,21 +135,21 @@ export default function Footer() {
             padding: '1.25rem 1.5rem',
             display: 'flex', flexWrap: 'wrap', gap: '1rem',
             justifyContent: 'space-between', alignItems: 'center',
-            fontSize: '0.78rem', color: 'rgba(255,255,255,0.5)',
+            fontSize: '0.78rem', color: 'rgba(255,255,255,0.78)',
           }}
         >
-          <p style={{ color: 'rgba(255,255,255,0.5)' }}>© {year} {ORG.name}. All rights reserved.</p>
+          <p style={{ color: 'rgba(255,255,255,0.78)' }}>© {year} {ORG.name}. All rights reserved.</p>
           <div style={{ display: 'flex', gap: '1.25rem', flexWrap: 'wrap' }}>
-            <Link href="/privacy" className="footer-link" style={{ color: 'inherit' }}>Privacy Policy</Link>
-            <Link href="/terms" className="footer-link" style={{ color: 'inherit' }}>Terms of Use</Link>
-            <Link href="/transparency" className="footer-link" style={{ color: 'inherit' }}>Transparency</Link>
+            <Link href="/privacy" className="footer-link footer-link--underline" style={{ color: 'inherit' }}>Privacy Policy</Link>
+            <Link href="/terms" className="footer-link footer-link--underline" style={{ color: 'inherit' }}>Terms of Use</Link>
+            <Link href="/transparency" className="footer-link footer-link--underline" style={{ color: 'inherit' }}>Transparency</Link>
           </div>
         </div>
         {/* Developer credit — subtle, centered */}
         <p
           style={{
             fontSize: '0.72rem',
-            color: 'rgba(255,255,255,0.4)',
+            color: 'rgba(255,255,255,0.72)',
             textAlign: 'center',
             marginTop: '4px',
             padding: '0 1.5rem 1.25rem',

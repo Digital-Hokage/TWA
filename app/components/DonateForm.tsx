@@ -1,11 +1,12 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { DONATION_PRESETS } from '../lib/constants'
 import Icon from './Icon'
 import UpiPayment, { useDonationConfig } from './UpiPayment'
 import { trackEvent } from '../lib/gtag'
-import { submitForm } from '../lib/web3forms'
+import { deliver, invalidFields, mailtoFallback, SendError, type FieldProblem } from '../lib/forms'
+import { ErrorSummary, Honeypot, SendFailed, SentMessage } from './FormFeedback'
 import { CONTACT } from '../lib/constants'
 
 type Frequency = 'one-time' | 'monthly'
@@ -28,7 +29,10 @@ export default function DonateForm() {
   const [donor, setDonor] = useState({ name: '', email: '', phone: '', pan: '', message: '' })
   const [submitted, setSubmitted] = useState(false)
   const [sending, setSending] = useState(false)
-  const [error, setError] = useState(false)
+  const [problems, setProblems] = useState<FieldProblem[]>([])
+  const [failure, setFailure] = useState<SendError | null>(null)
+  const [trap, setTrap] = useState('')
+  const formRef = useRef<HTMLFormElement>(null)
   const [customText, setCustomText] = useState('8500')
   const [upiRef, setUpiRef] = useState<{ reference: string; amount_paise: number } | null>(null)
   const donationConfig = useDonationConfig()
@@ -58,17 +62,21 @@ export default function DonateForm() {
     return ''
   }, [amount])
 
-  async function onSubmit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (sending) return
+    setSubmitted(false)
+    setFailure(null)
+    const found = invalidFields(e.currentTarget)
+    setProblems(found)
+    if (found.length) return
     setSending(true)
-    setError(false)
     trackEvent('donation_initiated', 'engagement', undefined, amount)
 
     const freqLabel = frequency === 'monthly' ? 'Monthly recurring' : 'One-time'
     try {
       // Delivered to the NGO inbox via Web3Forms (no backend needed on static hosting).
-      const res = await submitForm({
+      await deliver({
         subject: 'New Donation Pledge — TWA Chennai',
         name: donor.name,
         email: donor.email,
@@ -78,11 +86,10 @@ export default function DonateForm() {
         pan: donor.pan,
         message: donor.message,
         ...(upiRef ? { upi_reference: upiRef.reference, upi_amount: `₹${(upiRef.amount_paise / 100).toLocaleString('en-IN')}` } : {}),
-      })
-      if (!res.success) throw new Error(res.message || 'Submission failed')
+      }, trap)
       setSubmitted(true)
-    } catch {
-      setError(true)
+    } catch (err) {
+      setFailure(err instanceof SendError ? err : new SendError('offline', String(err)))
     } finally {
       setSending(false)
     }
@@ -96,21 +103,6 @@ export default function DonateForm() {
         {PAY_NOW_ENABLED ? ', pay online through Razorpay,' : ''} or submit a pledge and our team will follow up
         with payment instructions and an 80G receipt.
       </p>
-
-      {submitted && (
-        <div className="form-message success" role="status">
-          Thank you — your pledge has been received. Our team will email you a secure payment link
-          and your 80G receipt details. Questions? Email{' '}
-          <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>.
-        </div>
-      )}
-
-      {error && (
-        <div className="form-message error" role="status">
-          Sorry, something went wrong submitting your pledge. Please email us at{' '}
-          <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a> with your donation amount.
-        </div>
-      )}
 
       {/* Frequency */}
       <div role="group" aria-label="Donation frequency"
@@ -152,7 +144,7 @@ export default function DonateForm() {
               }}
             >
               <div style={{ fontWeight: 700, fontSize: '1rem', color: amount === p.amount ? 'var(--color-primary)' : 'var(--color-text)' }}>{formatINR(p.amount)}</div>
-              <div style={{ fontSize: '0.82rem', color: amount === p.amount ? 'rgba(76,122,76,0.65)' : 'var(--color-text-subtle)' }}>{p.label}</div>
+              <div style={{ fontSize: '0.82rem', color: amount === p.amount ? 'var(--color-primary-dark)' : 'var(--color-text-subtle)' }}>{p.label}</div>
             </button>
           ))}
         </div>
@@ -186,25 +178,35 @@ export default function DonateForm() {
         <hr style={{ flex: 1, border: 0, borderTop: '1px solid var(--color-border)' }} />
       </div>
 
-      <form onSubmit={onSubmit} aria-labelledby="donate-form-heading">
+      <form ref={formRef} onSubmit={onSubmit} aria-labelledby="donate-form-heading" noValidate style={{ position: 'relative' }}>
+      <SentMessage show={submitted}>
+        Thank you — your pledge has been received. Our team will email you a secure payment link
+        and your 80G receipt details. Questions? Email{' '}
+        <a href={`mailto:${CONTACT.email}`}>{CONTACT.email}</a>.
+      </SentMessage>
+      <ErrorSummary problems={problems} />
+      <SendFailed error={failure} what="pledge" onRetry={() => formRef.current?.requestSubmit()}
+        mailto={mailtoFallback('Donation pledge', { Name: donor.name, Email: donor.email, Phone: donor.phone, Amount: `₹${amount.toLocaleString('en-IN')}`, Frequency: frequency === 'monthly' ? 'Monthly' : 'One-time', PAN: donor.pan, 'UPI reference': upiRef?.reference, Message: donor.message })} />
+      <Honeypot value={trap} onChange={setTrap} />
 
       {/* Donor details */}
       <div className="grid grid-2" style={{ gap: '0.75rem' }}>
         <div className="field">
-          <label htmlFor="name">Full name</label>
+          <label htmlFor="name">Full name *</label>
           <input id="name" name="name" type="text" required minLength={2} maxLength={80}
             value={donor.name} onChange={(e) => setDonor({ ...donor, name: e.target.value })}
             autoComplete="name" className="input" />
         </div>
         <div className="field">
-          <label htmlFor="email">Email</label>
+          <label htmlFor="email">Email *</label>
           <input id="email" name="email" type="email" required
             value={donor.email} onChange={(e) => setDonor({ ...donor, email: e.target.value })}
             autoComplete="email" className="input" />
         </div>
         <div className="field">
           <label htmlFor="phone">Phone (optional)</label>
-          <input id="phone" name="phone" type="tel" inputMode="tel"
+          <input id="phone" name="phone" type="tel" inputMode="tel" maxLength={20}
+            pattern="\+?[0-9][0-9 \-]{6,18}" title="Use digits, spaces or hyphens, with an optional + at the start (for example 98400 12345)."
             value={donor.phone} onChange={(e) => setDonor({ ...donor, phone: e.target.value })}
             autoComplete="tel" className="input" />
         </div>
@@ -212,7 +214,8 @@ export default function DonateForm() {
           <label htmlFor="pan">PAN <span className="text-subtle" style={{ fontWeight: 400 }}>(for 80G receipt)</span></label>
           <input id="pan" name="pan" type="text" maxLength={10}
             value={donor.pan} onChange={(e) => setDonor({ ...donor, pan: e.target.value.toUpperCase() })}
-            pattern="^[A-Z]{5}[0-9]{4}[A-Z]$" placeholder="ABCDE1234F" className="input" />
+            pattern="^[A-Z]{5}[0-9]{4}[A-Z]$" title="A PAN is 10 characters: 5 letters, 4 digits, 1 letter (for example ABCDE1234F)."
+            placeholder="ABCDE1234F" className="input" />
         </div>
       </div>
 

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { pageMetadata } from '../lib/seo'
 import Link from 'next/link'
 import Header from '../components/Header'
 import Footer from '../components/Footer'
@@ -6,11 +7,12 @@ import CTABand from '../components/CTABand'
 import Icon from '../components/Icon'
 import ScrollReveal from '../components/ScrollReveal'
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: 'What is Thalassemia?',
   description:
     'Thalassemia is an inherited blood disorder in which the body produces less haemoglobin than it needs. Learn about types, treatment, genetic inheritance, carrier screening, and care in India.',
-}
+  path: '/what-is-thalassemia',
+})
 
 /* ─── Inline medical SVG icons — clean, clinical, not decorative ─── */
 function BloodCellSVG() {
