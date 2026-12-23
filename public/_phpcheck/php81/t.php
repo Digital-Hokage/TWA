@@ -1,1 +1,0 @@
-<?php header('Cache-Control: no-store'); echo 'RUNS ', PHP_VERSION, ' sqlite=', (int)extension_loaded('pdo_sqlite'), ' mbstring=', (int)extension_loaded('mbstring'), ' openssl=', (int)extension_loaded('openssl');
