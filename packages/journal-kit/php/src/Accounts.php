@@ -26,6 +26,8 @@ final class Accounts
      * @param array<string,mixed> $config site settings: session_ttl_seconds, bootstrap_admins
      *   (list of {email, name, password_hash}: seeded as admins with must_change_password on their
      *   first sign-in if no account with that email exists yet; generate with the site's secrets tool).
+     *   Instead of email + password_hash an entry may hold {name, claim_sha256, expires}: claim_sha256
+     *   is claimDigest(email, one-time password), so the settings name no one; expires is YYYY-MM-DD (UTC).
      */
     public function __construct(Site $site, Contract $contract, StaffStore $staff, Store $store, array $config = [])
     {
@@ -165,14 +167,30 @@ final class Accounts
         return ['token' => $token, 'expires_at' => gmdate('Y-m-d\TH:i:s\Z', $exp)];
     }
 
+    /** Digest of a first-admin claim. The one-time password must be long and random (≥ 100 bits). */
+    public static function claimDigest(string $email, string $oneTimePassword): string
+    {
+        return hash('sha256', self::normaliseEmail($email) . "\n" . $oneTimePassword);
+    }
+
     /** Seed a configured bootstrap admin the first time they sign in. */
-    private function bootstrap(string $email): ?array
+    private function bootstrap(string $email, string $password): ?array
     {
         foreach ((array)($this->config['bootstrap_admins'] ?? []) as $b) {
-            if (!is_array($b) || self::normaliseEmail((string)($b['email'] ?? '')) !== $email) {
+            if (!is_array($b)) {
                 continue;
             }
-            $hash = (string)($b['password_hash'] ?? '');
+            if (isset($b['claim_sha256'])) {
+                $expires = strtotime((string)($b['expires'] ?? '') . ' 23:59:59 UTC');
+                if ($expires === false || $expires < time() || !self::validEmail($email) || !hash_equals(strtolower((string)$b['claim_sha256']), self::claimDigest($email, $password))) {
+                    continue;
+                }
+                $hash = password_hash($password, PASSWORD_DEFAULT);
+            } elseif (self::normaliseEmail((string)($b['email'] ?? '')) === $email) {
+                $hash = (string)($b['password_hash'] ?? '');
+            } else {
+                continue;
+            }
             $name = trim((string)($b['name'] ?? ''));
             // bcrypt from any tool ($2a$/$2b$/$2y$, which password_get_info only knows as $2y$) or argon2.
             if ($hash === '' || (password_get_info($hash)['algo'] === null && !preg_match('/^\$2[aby]\$\d{2}\$[.\/A-Za-z0-9]{53}$/', $hash)) || $name === '') {
@@ -225,7 +243,7 @@ final class Accounts
         // A failed attempt is recorded and committed, then reported: throwing inside the
         // transaction would roll the failure record (and so the lockout) back.
         $result = $this->store->transaction(function () use ($email, $password, $emailKey, $ipKey) {
-            $u = $this->staff->findUserByEmail($email) ?? $this->bootstrap($email);
+            $u = $this->staff->findUserByEmail($email) ?? $this->bootstrap($email, $password);
             // One bcrypt verification whether or not the account exists, so timing does not
             // reveal which emails have accounts. DUMMY_HASH is a hash of a discarded random value.
             $ok = password_verify($password, $u !== null ? (string)$u['password_hash'] : self::DUMMY_HASH);

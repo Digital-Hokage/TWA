@@ -104,7 +104,26 @@ credentials in a **private folder outside the web root that the FTP deploy never
 - PHP **8.0 or newer** with `pdo_sqlite`, `mbstring`, `openssl`, `json` (all standard)
 - `.htaccess` rewrites enabled (already used by the site)
 
-### One-time setup
+### One-time setup (automatic on twachennai.org)
+The live site creates `twa-private/` itself, next to `public_html`, the first time the API needs it
+(`public/api/lib/first-run.php`). It uses the templates in `deploy/twa-private.example/` and generates
+the preview secret on the server. It never changes a folder that already exists, so later edits in File
+Manager are safe. To check it: `https://twachennai.org/api/v1/donations/config` shows the UPI ID. If
+setup could not run, the answer is `not_configured` with a `setup` reason:
+
+| `setup` | Meaning |
+|---|---|
+| `folder_exists` | `twa-private/` exists but this file is missing from it. Add it from the template. |
+| `parent_not_writable` | PHP may not write next to `public_html`. Follow the manual steps below. |
+| `parent_is_public` / `unexpected_web_root` | The folder would be reachable from the web, so nothing was written. Set `TWA_PRIVATE_DIR`. |
+| `other_host` | Not twachennai.org (for example staging). Set it up by hand. |
+| `templates_incomplete` | A deploy is still uploading. Try again in a few minutes. |
+
+**First admin and staff token:** `claims.json` holds only digests, so it names nobody. Make new ones with
+`node scripts/twa-secrets.mjs claim <email>` (one-time password, valid 14 days) and
+`token staff accounts`. They are read only when the folder is created. Afterwards, edit the files on the server.
+
+**By hand (staging, or if automatic setup reports a problem):**
 1. Create the private folder **next to** the web root, e.g.
    `/home/<user>/domains/twachennai.org/twa-private/` (if `public_html` is
    `/home/<user>/domains/twachennai.org/public_html/`). Permissions: folder `700`, files `600`.
@@ -194,7 +213,7 @@ Static pages keep working either way; Donate falls back to bank transfer and the
 
 ## Launch checklist (Journal + UPI)
 - [ ] PHP ≥ 8.0 with `pdo_sqlite` confirmed on the host; `/api/v1` returns JSON over HTTPS.
-- [ ] `twa-private/` created outside the web root with `site.php`, `journal.php`, `donations.php`.
+- [ ] `/api/v1/donations/config` shows the UPI ID (first-run setup created `twa-private/`).
 - [ ] Agent tokens issued; first Blog Admin account bootstrapped and its `bootstrap_admins` entry removed.
 - [ ] Staff added in Blog Admin → Team with the right roles; publishers are named TWA staff only.
 - [ ] An image uploaded in Blog Admin → Media loads at its `/journal-media/uploads/…` address, and
