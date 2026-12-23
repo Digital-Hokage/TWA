@@ -31,8 +31,13 @@ jobs:
           esc() { printf '%s' "$1" | sed 's/[\\"]/\\&/g'; }
           printf 'user = "%s:%s"\n' "$(esc "$FTP_USERNAME")" "$(esc "$FTP_PASSWORD")" > "$cfg"
           ftp() { curl -sS --config "$cfg" --connect-timeout 20 --max-time 60 "$@"; }
-          if ! ftp --list-only "ftp://$FTP_SERVER/" | tr -d '\r' | grep -qx 'domains'; then
-            echo "::error::The FTP login does not open in the account home folder, so nothing was written. Restart PHP in DirectAdmin or ask the host."
+          if ! names=$(ftp --list-only "ftp://$FTP_SERVER/" | tr -d '\r'); then
+            echo "::error::Could not list the FTP login folder, so nothing was written."
+            exit 1
+          fi
+          if ! grep -qx 'domains' <<<"$names"; then
+            where="another folder"; grep -qx 'index.html' <<<"$names" && where="the website folder"
+            echo "::error::The FTP login opens in $where, not the account home folder, so nothing was written. Restart PHP in DirectAdmin or ask the host."
             exit 1
           fi
           date -u +%FT%TZ | ftp -T - "ftp://$FTP_SERVER/.lsphp_restart.txt"
