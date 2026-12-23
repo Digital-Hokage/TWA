@@ -35,7 +35,7 @@ if (preg_match('#^/blog/([a-z0-9]+(?:-[a-z0-9]+)*)/?$#', $path, $m)) {
     require $root . '/api/page.php';
     return true;
 }
-if (preg_match('#^/api/(?:lib/|vendor/|.*\.php$)#', $path) && !preg_match('#^/api/(index|page)\.php$#', $path)) {
+if (preg_match('#^/api/(?:lib/|vendor/|.*\.php$)#', $path) && !preg_match('#^/api/(index|page|health)\.php$#', $path)) {
     http_response_code(403);
     echo 'Forbidden';
     return true;
