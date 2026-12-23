@@ -34,7 +34,7 @@ use to match bank credits.
 ## Settings (protected deployment config)
 
 The settings live in `twa-private/donations.php`, **outside the web root**, next to
-`public_html`. The template is `deploy/twa-private.example/donations.php`. Only people
+`public_html`. The live site creates the file on first use (see `DEPLOYMENT.md`). The template is `deploy/twa-private.example/donations.php`. Only people
 with server or File Manager access can change them. The Journal connector cannot read
 this file, and Journal tokens are rejected by every donation endpoint.
 

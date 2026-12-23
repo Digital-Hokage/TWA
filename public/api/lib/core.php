@@ -6,8 +6,9 @@
  * No Composer dependencies, so it deploys with the static export over FTP.
  *
  * Secrets and settings are NOT in this folder. They live in a private directory
- * outside the web root (default: ../twa-private next to public_html), split by
- * concern so the blog connector can never read payment settings:
+ * outside the web root (default: ../twa-private next to public_html), created on first
+ * use by first-run.php and split by concern so the blog connector can never read
+ * payment settings:
  *   site.php       – site id, canonical URL, database path
  *   journal.php    – connector tokens (agent / editor / publisher), preview secret
  *   donations.php  – UPI recipient, presets, QR presentation, payment secrets
@@ -60,7 +61,15 @@ function twa_config(string $name): array
     }
     $file = twa_private_dir() . '/' . $name . '.php';
     if (!is_file($file)) {
-        throw new ApiError(503, 'not_configured', 'This service is not configured on this server yet.');
+        $setup = 'unavailable';
+        if (is_file(__DIR__ . '/first-run.php')) {
+            require_once __DIR__ . '/first-run.php';
+            $setup = twa_first_run(); // creates the folder on the live site if it does not exist yet
+            clearstatcache();
+        }
+        if (!is_file($file)) {
+            throw new ApiError(503, 'not_configured', 'This service is not configured on this server yet.', ['setup' => $setup]);
+        }
     }
     $data = require $file;
     if (!is_array($data)) {

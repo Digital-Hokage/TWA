@@ -2,7 +2,8 @@
 /**
  * TWA private settings — site.
  *
- * Copy this folder to the server OUTSIDE the web root, next to public_html:
+ * The live site creates this folder by itself on first use (public/api/lib/first-run.php).
+ * To set it up by hand instead, copy it to the server OUTSIDE the web root, next to public_html:
  *   /home/<user>/domains/twachennai.org/twa-private/site.php
  *   /home/<user>/domains/twachennai.org/twa-private/journal.php
  *   /home/<user>/domains/twachennai.org/twa-private/donations.php

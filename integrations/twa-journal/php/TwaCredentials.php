@@ -37,7 +37,8 @@ final class TwaCredentials implements \JournalKit\Credentials, \JournalKit\Crede
     {
         $out = [];
         foreach ((array)($this->config['tokens'] ?? []) as $c) {
-            if (!is_array($c) || empty($c['actor']) || empty($c['role'])) {
+            // Entries still holding the template's placeholder are not credentials yet.
+            if (!is_array($c) || empty($c['actor']) || empty($c['role']) || !preg_match('/^[0-9a-f]{64}$/i', (string)($c['sha256'] ?? ''))) {
                 continue;
             }
             $out[] = array_filter([

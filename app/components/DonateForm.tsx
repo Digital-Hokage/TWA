@@ -204,9 +204,9 @@ export default function DonateForm() {
             autoComplete="email" className="input" />
         </div>
         <div className="field">
-          <label htmlFor="phone">Phone (optional)</label>
-          <input id="phone" name="phone" type="tel" inputMode="tel" maxLength={20}
-            pattern="\+?[0-9][0-9 \-]{6,18}" title="Use digits, spaces or hyphens, with an optional + at the start (for example 98400 12345)."
+          <label htmlFor="phone">Phone *</label>
+          <input id="phone" name="phone" type="tel" inputMode="tel" required maxLength={20}
+            pattern="\+?[0-9](?:[ \-]?[0-9]){9,14}" title="Enter a full phone number of at least 10 digits (for example 98400 12345). Add + and the country code if it is outside India."
             value={donor.phone} onChange={(e) => setDonor({ ...donor, phone: e.target.value })}
             autoComplete="tel" className="input" />
         </div>
